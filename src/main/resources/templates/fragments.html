@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+  <nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-theme" aria-label="Main navigation">
+    <div class="container-fluid">
+      <a class="navbar-brand" th:href="@{/index}">SPENDEE</a>
+      <div class="d-flex align-items-center">
+        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/index}">Home</a>
+        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/dashboard}">Dashboard</a>
+        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/settings}">Settings</a>
+        <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="d-inline m-0">
+          <button type="submit" class="btn btn-sm btn-danger">Logout</button>
+        </form>
+        <a sec:authorize="!isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/login}">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <div th:fragment="flashAlert" th:if="${flashMessage != null}"
+       class="alert alert-dismissible fade show text-center mx-auto"
+       th:classappend="'alert-' + (${flashCategory} ?: 'info')"
+       role="alert"
+       aria-live="polite">
+    <span th:text="${flashMessage}">Notification</span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+</body>
+</html>

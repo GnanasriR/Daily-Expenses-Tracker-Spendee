@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard — Spendee</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/style.css}">
+  <link rel="stylesheet" th:href="@{/dashboard.css}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <nav th:replace="~{fragments :: navbar}"></nav>
+
+  <div class="page-wrap dashboard-wrap">
+    <div class="main-card fade-in hover-lift" role="main" data-aos="fade-up">
+      <header class="page-header">
+        <h2>Dashboard</h2>
+        <span class="date-badge">Expense breakdown</span>
+      </header>
+
+      <figure class="chart-container">
+        <canvas id="expenseChart" class="dashboard-chart" aria-label="Expense chart" role="img"></canvas>
+        <figcaption class="text-muted text-center">Spending by category this month</figcaption>
+      </figure>
+
+      <div th:if="${incomeVal > 0 and savingsPct != null}">
+        <div class="stat-grid" data-aos="fade-up" data-aos-delay="100">
+          <div class="stat-grid__item">
+            <div class="label">Income</div>
+            <div class="value">
+              <span th:text="${currencySymbol}">₹</span> <span th:text="${#numbers.formatDecimal(incomeVal, 1, 2)}">0.00</span>
+            </div>
+          </div>
+          <div class="stat-grid__item">
+            <div class="label">Spent</div>
+            <div class="value">
+              <span th:text="${currencySymbol}">₹</span> <span th:text="${#numbers.formatDecimal(monthSpent, 1, 2)}">0.00</span>
+            </div>
+          </div>
+          <div class="stat-grid__item">
+            <div class="label">Saved</div>
+            <div class="value">
+              <span th:text="${currencySymbol}">₹</span> <span th:text="${#numbers.formatDecimal(monthlySavingsAmount, 1, 2)}">0.00</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3" data-aos="fade-up" data-aos-delay="150">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="fw-semibold text-muted" style="font-size: 0.85rem;">Savings rate</span>
+            <span class="fw-bold" style="color: var(--color-primary);" th:text="${#numbers.formatDecimal(savingsPct, 1, 1) + '%'}">0.0%</span>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Savings percentage"
+               th:attr="aria-valuenow=${savingsPct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" th:style="'width:' + ${savingsPct} + '%'"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="motivation-banner">Spend less, save more — every bit counts.</p>
+    </div>
+
+    <div class="page-actions">
+      <a th:href="@{/index}" class="btn btn-secondary">Back to tracker</a>
+    </div>
+  </div>
+
+  <script th:inline="javascript">
+    const chartLabels = /*[[${labels}]]*/ [];
+    const chartData = /*[[${amounts}]]*/ [];
+    const currencySymbol = /*[[${currencySymbol}]]*/ '₹';
+    const labelsReady = chartLabels.length ? chartLabels : ['No data yet'];
+    const dataReady = chartData.length ? chartData : [0];
+
+    const ctx = document.getElementById('expenseChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labelsReady,
+        datasets: [{
+          label: `Expenses (${currencySymbol})`,
+          data: dataReady,
+          backgroundColor: 'rgba(20, 83, 116, 0.75)',
+          borderColor: '#0f3d5b',
+          borderWidth: 1,
+          borderRadius: 8,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 2,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { family: 'Plus Jakarta Sans', weight: '600' } }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(163, 210, 202, 0.4)' },
+            ticks: { font: { family: 'Plus Jakarta Sans' } }
+          }
+        }
+      }
+    });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script>document.addEventListener('DOMContentLoaded',function(){AOS.init({duration:600,once:true,offset:40});});</script>
+</body>
+</html>

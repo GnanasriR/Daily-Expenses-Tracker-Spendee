@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile Details</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <nav th:replace="~{fragments :: navbar}"></nav>
+  <main class="profile-main">
+    <div class="details-container fade-in hover-lift">
+      <div th:replace="~{fragments :: flashAlert}"></div>
+      <header class="page-header">
+        <h2>User Profile</h2>
+        <span class="date-badge">Your account details</span>
+      </header>
+      <table class="details-table">
+        <tr>
+          <td>Full Name</td>
+          <td id="fullName" th:text="${user.fullName ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Date of Birth</td>
+          <td id="dob" th:text="${user.dob ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Email Address</td>
+          <td id="email" th:text="${user.email}">email</td>
+        </tr>
+        <tr>
+          <td>Phone Number</td>
+          <td id="phone" th:text="${user.phone ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Occupation</td>
+          <td id="occupation" th:text="${user.occupation ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Monthly Income</td>
+          <td id="income" th:text="${user.income ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Monthly Expenses</td>
+          <td id="expenses" th:text="${user.monthlyExpenses ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Savings Goal</td>
+          <td id="savingsGoal" th:text="${user.savingsGoal ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Preferred Currency</td>
+          <td id="currency" th:text="${user.currency ?: 'Not set'}">Not set</td>
+        </tr>
+        <tr>
+          <td>Financial Goal</td>
+          <td id="financialGoal" th:text="${user.financialGoal ?: 'Not set'}">Not set</td>
+        </tr>
+      </table>
+      <a class="btn btn-primary btn-edit" th:href="@{/edit_details}">Edit Details</a>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign Up — Spendee</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="auth-page">
+  <div th:if="${flashMessage != null}"
+       class="alert text-center mx-auto"
+       th:classappend="'alert-' + (${flashCategory} ?: 'info')"
+       style="max-width: 420px;"
+       role="alert"
+       aria-live="polite"
+       th:text="${flashMessage}">
+  </div>
+
+  <p class="brand-title">Join Spendee</p>
+  <div class="container fade-in hover-lift" role="main">
+    <h2>Create account</h2>
+    <form th:action="@{/signup}" method="post" aria-label="Sign up form" class="signup-form">
+      <div class="mb-4">
+        <label for="username" class="visually-hidden">Username</label>
+        <input type="text" class="form-control" id="username" name="username" placeholder="Username"
+               autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false"
+               required pattern="^[A-Za-z0-9_]+$" title="Only letters, numbers, and underscores" />
+      </div>
+      <div class="mb-4">
+        <label for="email" class="visually-hidden">Email</label>
+        <input type="email" class="form-control" id="email" name="email" placeholder="Email"
+               autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required />
+      </div>
+      <div class="mb-4">
+        <label for="password" class="visually-hidden">Password</label>
+        <input type="password" class="form-control" id="password" name="password" placeholder="Password"
+               autocomplete="new-password" required pattern="^(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$"
+               title="At least 8 chars, one digit, and one special character" />
+      </div>
+      <button type="submit" id="signup-btn" class="btn btn-primary">Sign up</button>
+    </form>
+    <p class="text-center mt-3" style="color: var(--color-text-muted);">
+      Already have an account? <a th:href="@{/login}">Login</a>
+    </p>
+  </div>
+  <script th:src="@{/script.js}"></script>
+</body>
+</html>

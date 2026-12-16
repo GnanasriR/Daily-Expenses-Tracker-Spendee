@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edit Details</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/style.css}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <nav th:replace="~{fragments :: navbar}"></nav>
+
+  <div class="page-wrap">
+    <div class="container" style="max-width: 640px;" role="main">
+      <div th:replace="~{fragments :: flashAlert}"></div>
+      <h2>Edit Your Details</h2>
+      <form th:action="@{/edit_details}" method="post">
+        <div class="mb-3">
+          <label class="form-label" for="full_name">Full Name</label>
+          <input class="form-control" id="full_name" type="text" name="full_name"
+                 th:value="${user.fullName ?: ''}" autocomplete="name"
+                 pattern="[A-Za-z ]+" title="Letters and spaces only" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="dob">Date of Birth</label>
+          <input class="form-control" id="dob" type="date" name="dob"
+                 th:value="${user.dob ?: ''}" autocomplete="bday" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="phone">Phone</label>
+          <input class="form-control" id="phone" type="tel" name="phone"
+                 th:value="${user.phone ?: ''}" autocomplete="tel" inputmode="numeric"
+                 pattern="^\d{10,}$" title="At least 10 digits" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="occupation">Occupation</label>
+          <input class="form-control" id="occupation" type="text" name="occupation"
+                 th:value="${user.occupation ?: ''}" autocomplete="organization-title" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="income">Monthly Income</label>
+          <input class="form-control" id="income" type="number" name="income"
+                 th:value="${user.income ?: ''}" min="0" step="0.01" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="monthly_expenses">Monthly Expenses (manual)</label>
+          <input class="form-control" id="monthly_expenses" type="number" name="monthly_expenses"
+                 th:value="${user.monthlyExpenses ?: ''}" min="0" step="0.01" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="currency">Preferred Currency</label>
+          <input class="form-control" id="currency" type="text" name="currency"
+                 th:value="${user.currency ?: ''}" list="currency-options" />
+          <datalist id="currency-options">
+            <option value="USD ($)"></option>
+            <option value="EUR (€)"></option>
+            <option value="GBP (£)"></option>
+            <option value="INR (₹)"></option>
+            <option value="JPY (¥)"></option>
+            <option value="Other"></option>
+          </datalist>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="savings_goal">Savings Goal</label>
+          <input class="form-control" id="savings_goal" type="number" name="savings_goal"
+                 th:value="${user.savingsGoal ?: ''}" min="0" step="0.01" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="financial_goal">Primary Financial Goal</label>
+          <input class="form-control" id="financial_goal" type="text" name="financial_goal"
+                 th:value="${user.financialGoal ?: ''}" list="goal-options" />
+          <datalist id="goal-options">
+            <option value="Emergency Fund"></option>
+            <option value="Retirement"></option>
+            <option value="Vacation"></option>
+            <option value="Home Purchase"></option>
+            <option value="Debt Repayment"></option>
+            <option value="Other"></option>
+          </datalist>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

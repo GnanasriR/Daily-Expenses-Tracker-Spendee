@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login — Spendee</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="auth-page">
+  <div th:if="${flashMessage != null}"
+       class="alert text-center mx-auto"
+       th:classappend="'alert-' + (${flashCategory} ?: 'info')"
+       style="max-width: 420px;"
+       role="alert"
+       aria-live="polite"
+       th:text="${flashMessage}">
+  </div>
+
+  <p class="brand-title">Welcome to Spendee</p>
+  <div class="container fade-in hover-lift" role="main">
+    <h2>Login</h2>
+    <form th:action="@{/login}" method="post" aria-label="Login form">
+      <div class="mb-3">
+        <label for="username_or_email" class="visually-hidden">Username or email</label>
+        <input type="text" class="form-control" id="username_or_email" name="username_or_email"
+               placeholder="Username or email" autocomplete="username"
+               autocorrect="off" autocapitalize="none" spellcheck="false" required />
+      </div>
+      <div class="mb-3">
+        <label for="password" class="visually-hidden">Password</label>
+        <input type="password" class="form-control" id="password" name="password"
+               placeholder="Password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" id="login-btn" class="btn btn-primary">Login</button>
+    </form>
+    <p class="text-center mt-3" style="color: var(--color-text-muted);">
+      Don't have an account? <a th:href="@{/signup}">Sign up</a>
+    </p>
+  </div>
+  <script th:src="@{/script.js}"></script>
+</body>
+</html>
