@@ -2,7 +2,11 @@ package com.spendee.controller;
 
 import com.spendee.dto.ActionFeedback;
 import com.spendee.dto.IndexViewModel;
+import com.spendee.model.PaymentMethod;
+import com.spendee.model.TransactionType;
 import com.spendee.model.User;
+import com.spendee.service.BudgetAndDailyLimitService;
+import com.spendee.service.CategoryService;
 import com.spendee.service.CurrentUserService;
 import com.spendee.service.ExpenseService;
 import org.springframework.http.HttpStatus;
@@ -22,10 +26,18 @@ public class ExpenseController {
 
     private final ExpenseService expenseService;
     private final CurrentUserService currentUserService;
+    private final CategoryService categoryService;
+    private final BudgetAndDailyLimitService budgetAndDailyLimitService;
 
-    public ExpenseController(ExpenseService expenseService, CurrentUserService currentUserService) {
+    public ExpenseController(
+            ExpenseService expenseService,
+            CurrentUserService currentUserService,
+            CategoryService categoryService,
+            BudgetAndDailyLimitService budgetAndDailyLimitService) {
         this.expenseService = expenseService;
         this.currentUserService = currentUserService;
+        this.categoryService = categoryService;
+        this.budgetAndDailyLimitService = budgetAndDailyLimitService;
     }
 
     @GetMapping("/index")
@@ -44,6 +56,12 @@ public class ExpenseController {
             model.addAttribute("flashCategory", "info");
         }
 
+        if (currentUserOpt.isPresent()) {
+            User user = currentUserOpt.get();
+            model.addAttribute("categories", categoryService.getUserCategories(user, TransactionType.EXPENSE));
+            model.addAttribute("dailyLimit", budgetAndDailyLimitService.calculateDailyLimit(user));
+        }
+
         model.addAttribute("expenses", viewModel.expenses());
         model.addAttribute("totalAmount", viewModel.totalAmount());
         model.addAttribute("totalToday", viewModel.totalToday());
@@ -57,11 +75,13 @@ public class ExpenseController {
     public String addExpense(
             @RequestParam(value = "expense-name", required = false) String expenseName,
             @RequestParam(value = "expense-amount", required = false) String expenseAmount,
+            @RequestParam(value = "category-id", required = false) Long categoryId,
+            @RequestParam(value = "payment-method", required = false) PaymentMethod paymentMethod,
             RedirectAttributes redirectAttributes) {
         User user = currentUserService.getCurrentUser()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
-        ActionFeedback feedback = expenseService.addExpense(user, expenseName, expenseAmount);
+        ActionFeedback feedback = expenseService.addExpense(user, expenseName, expenseAmount, categoryId, paymentMethod);
         FlashHelper.apply(redirectAttributes, feedback);
         return "redirect:/index";
     }

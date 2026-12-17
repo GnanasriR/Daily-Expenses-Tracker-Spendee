@@ -2,8 +2,7 @@ package com.spendee;
 
 import com.spendee.model.Expense;
 import com.spendee.model.User;
-import com.spendee.repository.ExpenseRepository;
-import com.spendee.repository.UserRepository;
+import com.spendee.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,10 +36,26 @@ class SpendeeApplicationTests {
     private ExpenseRepository expenseRepository;
 
     @Autowired
+    private TransactionRepository transactionRepository;
+
+    @Autowired
+    private BudgetRepository budgetRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void setUp() {
+        notificationRepository.deleteAll();
+        budgetRepository.deleteAll();
+        transactionRepository.deleteAll();
+        categoryRepository.deleteAll();
         expenseRepository.deleteAll();
         userRepository.deleteAll();
     }

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <th:block th:replace="~{fragments :: csrfMeta}"></th:block>
+  <title>Recurring Expenses — Spendee</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <nav th:replace="~{fragments :: navbar}"></nav>
+
+  <div class="page-wrap page-wrap--wide">
+    <div class="main-card fade-in" role="main">
+      <div th:replace="~{fragments :: toastRegion}"></div>
+
+      <header class="page-header">
+        <h2>Recurring Expenses</h2>
+        <span class="date-badge">Automated scheduled payments</span>
+      </header>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="small fw-bold" style="color: var(--color-navy);">
+          Estimated Monthly Commitment: <span id="rec-monthly-total">--</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="process-due-btn" class="btn btn-secondary btn-compact">Process Due Now</button>
+          <button type="button" id="open-rec-modal-btn" class="btn btn-primary btn-compact">+ New Recurring Expense</button>
+        </div>
+      </div>
+
+      <!-- Overdue Payments -->
+      <div id="overdue-section" class="mb-4 d-none">
+        <h3 class="section-title text-danger">Overdue Payments</h3>
+        <div id="overdue-list" class="row g-3"></div>
+      </div>
+
+      <!-- Upcoming Payments -->
+      <div class="mb-4">
+        <h3 class="section-title">Upcoming Payments</h3>
+        <div id="upcoming-list" class="row g-3"></div>
+      </div>
+
+      <!-- All Recurring Rules Table -->
+      <div>
+        <h3 class="section-title">All Recurring Schedules</h3>
+        <div tabindex="0" role="region" aria-labelledby="rec-table-caption" class="table-wrapper">
+          <table class="table spendee-table">
+            <caption id="rec-table-caption" class="visually-hidden">All recurring expense rules</caption>
+            <thead>
+              <tr>
+                <th scope="col">Description</th>
+                <th scope="col">Category</th>
+                <th scope="col">Frequency</th>
+                <th scope="col">Next Payment</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-end">Amount</th>
+                <th scope="col" class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rec-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Recurring Modal -->
+  <div class="modal fade" id="recModal" tabindex="-1" aria-labelledby="recModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recModalLabel">Add Recurring Expense</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="rec-form">
+          <div class="modal-body">
+            <input type="hidden" id="rec-id" />
+            <div class="mb-3">
+              <label for="rec-desc" class="form-label fw-bold">Description</label>
+              <input type="text" id="rec-desc" class="form-control" maxlength="150" required placeholder="e.g. Internet Bill, House Rent" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="rec-amount" class="form-label fw-bold">Amount</label>
+                <input type="number" id="rec-amount" class="form-control" min="0.01" step="0.01" required />
+              </div>
+              <div class="col-6">
+                <label for="rec-freq" class="form-label fw-bold">Frequency</label>
+                <select id="rec-freq" class="form-select" required>
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="WEEKLY">Weekly</option>
+                  <option value="DAILY">Daily</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="rec-category" class="form-label fw-bold">Category</label>
+                <select id="rec-category" class="form-select"></select>
+              </div>
+              <div class="col-6">
+                <label for="rec-method" class="form-label fw-bold">Payment Method</label>
+                <select id="rec-method" class="form-select" required>
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CREDIT_CARD">Credit Card</option>
+                  <option value="DEBIT_CARD">Debit Card</option>
+                  <option value="CASH">Cash</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <label for="rec-start" class="form-label fw-bold">Start Date</label>
+                <input type="date" id="rec-start" class="form-control" required />
+              </div>
+              <div class="col-6">
+                <label for="rec-next" class="form-label fw-bold">Next Payment Date</label>
+                <input type="date" id="rec-next" class="form-control" required />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-compact">Save Schedule</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:inline="javascript">
+    window.SPENDEE_CURRENCY = /*[[${currencySymbol}]]*/ '₹';
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const recModal = new bootstrap.Modal(document.getElementById('recModal'));
+      let allItems = [];
+
+      async function loadCategories() {
+        const cats = await Spendee.apiFetch('/api/categories?type=EXPENSE');
+        document.getElementById('rec-category').innerHTML =
+          cats.map(c => `<option value="${c.id}">${Spendee.escapeHtml(c.name)}</option>`).join('');
+      }
+
+      function renderMiniCard(item, sym, isOverdue) {
+        return `<div class="col-12 col-md-4">
+          <div class="budget-card ${isOverdue ? 'is-exceeded' : ''} h-100">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <strong style="color: var(--color-navy);">${Spendee.escapeHtml(item.description)}</strong>
+              <span class="badge ${isOverdue ? 'bg-danger' : 'badge-soft-primary'}">${item.frequency}</span>
+            </div>
+            <div class="fs-5 fw-bold" style="color: var(--color-primary);">${Spendee.formatMoney(item.amount, sym)}</div>
+            <div class="small text-muted mt-1">Due: <strong>${Spendee.escapeHtml(item.nextPaymentDate)}</strong> · ${Spendee.escapeHtml(item.paymentMethodLabel)}</div>
+          </div>
+        </div>`;
+      }
+
+      async function loadRecurring() {
+        try {
+          const data = await Spendee.apiFetch('/api/recurring');
+          const sym = data.currencySymbol || window.SPENDEE_CURRENCY;
+          allItems = data.all || [];
+          document.getElementById('rec-monthly-total').textContent = Spendee.formatMoney(data.monthlyEstimatedTotal, sym);
+
+          const overdueSec = document.getElementById('overdue-section');
+          if (data.overdue && data.overdue.length) {
+            overdueSec.classList.remove('d-none');
+            document.getElementById('overdue-list').innerHTML = data.overdue.map(x => renderMiniCard(x, sym, true)).join('');
+          } else {
+            overdueSec.classList.add('d-none');
+          }
+
+          const upcomingEl = document.getElementById('upcoming-list');
+          if (data.upcoming && data.upcoming.length) {
+            upcomingEl.innerHTML = data.upcoming.map(x => renderMiniCard(x, sym, false)).join('');
+          } else {
+            upcomingEl.innerHTML = '<div class="col-12"><div class="empty-state py-3"><p>No upcoming recurring payments.</p></div></div>';
+          }
+
+          const tbody = document.getElementById('rec-tbody');
+          if (!allItems.length) {
+            tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state py-4"><p>No recurring schedules yet.</p></div></td></tr>';
+          } else {
+            tbody.innerHTML = allItems.map(r => {
+              const statusBadge = !r.active
+                ? '<span class="badge bg-secondary">Paused</span>'
+                : r.overdue
+                  ? '<span class="badge bg-danger">Overdue</span>'
+                  : '<span class="badge bg-success">Active</span>';
+              return `<tr>
+                <td><strong>${Spendee.escapeHtml(r.description)}</strong></td>
+                <td>${Spendee.escapeHtml(r.categoryName)}</td>
+                <td>${r.frequency}</td>
+                <td>${Spendee.escapeHtml(r.nextPaymentDate)}</td>
+                <td>${statusBadge}</td>
+                <td class="text-end fw-bold">${Spendee.formatMoney(r.amount, sym)}</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-toggle-rec="${r.id}">${r.active ? 'Pause' : 'Resume'}</button>
+                  <button type="button" class="btn btn-sm btn-outline-primary me-1" data-edit-rec="${r.id}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" data-del-rec="${r.id}">&times;</button>
+                </td>
+              </tr>`;
+            }).join('');
+          }
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      }
+
+      document.getElementById('open-rec-modal-btn').addEventListener('click', () => {
+        document.getElementById('rec-id').value = '';
+        document.getElementById('recModalLabel').textContent = 'Add Recurring Expense';
+        document.getElementById('rec-form').reset();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('rec-start').value = today;
+        document.getElementById('rec-next').value = today;
+        recModal.show();
+      });
+
+      document.getElementById('process-due-btn').addEventListener('click', async () => {
+        try {
+          const res = await Spendee.apiFetch('/api/recurring/process-due', { method: 'POST' });
+          Spendee.showToast(`Processed due schedules (${res.generatedCount} transaction(s) generated).`, 'success');
+          await loadRecurring();
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      document.getElementById('rec-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('rec-id').value;
+        const body = {
+          description: document.getElementById('rec-desc').value.trim(),
+          amount: Number(document.getElementById('rec-amount').value),
+          categoryId: document.getElementById('rec-category').value ? Number(document.getElementById('rec-category').value) : null,
+          paymentMethod: document.getElementById('rec-method').value,
+          frequency: document.getElementById('rec-freq').value,
+          startDate: document.getElementById('rec-start').value,
+          nextPaymentDate: document.getElementById('rec-next').value
+        };
+        try {
+          if (id) {
+            await Spendee.apiFetch(`/api/recurring/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+            Spendee.showToast('Schedule updated!', 'success');
+          } else {
+            await Spendee.apiFetch('/api/recurring', { method: 'POST', body: JSON.stringify(body) });
+            Spendee.showToast('Schedule created!', 'success');
+          }
+          recModal.hide();
+          await loadRecurring();
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      document.getElementById('rec-tbody').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-rec]');
+        if (toggleBtn) {
+          try {
+            await Spendee.apiFetch(`/api/recurring/${toggleBtn.dataset.toggleRec}/toggle`, { method: 'PATCH' });
+            await loadRecurring();
+          } catch (err) {
+            Spendee.showToast(err.message, 'danger');
+          }
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-rec]');
+        if (editBtn) {
+          const r = allItems.find(x => String(x.id) === editBtn.dataset.editRec);
+          if (!r) return;
+          document.getElementById('rec-id').value = r.id;
+          document.getElementById('recModalLabel').textContent = 'Edit Recurring Expense';
+          document.getElementById('rec-desc').value = r.description;
+          document.getElementById('rec-amount').value = r.amount;
+          document.getElementById('rec-freq').value = r.frequency;
+          if (r.categoryId) document.getElementById('rec-category').value = r.categoryId;
+          document.getElementById('rec-method').value = r.paymentMethod;
+          document.getElementById('rec-start').value = r.startDate;
+          document.getElementById('rec-next').value = r.nextPaymentDate;
+          recModal.show();
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-rec]');
+        if (delBtn) {
+          if (!confirm('Delete this recurring expense?')) return;
+          try {
+            await Spendee.apiFetch(`/api/recurring/${delBtn.dataset.delRec}`, { method: 'DELETE' });
+            Spendee.showToast('Schedule deleted.', 'success');
+            await loadRecurring();
+          } catch (err) {
+            Spendee.showToast(err.message, 'danger');
+          }
+        }
+      });
+
+      loadCategories().then(loadRecurring);
+    });
+  </script>
+</body>
+</html>

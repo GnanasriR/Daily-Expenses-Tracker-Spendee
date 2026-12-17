@@ -28,6 +28,7 @@ public class DashboardController {
 
         DashboardViewModel vm = dashboardService.buildDashboard(user);
         model.addAttribute("user", user);
+        model.addAttribute("vm", vm);
         model.addAttribute("labels", vm.labels());
         model.addAttribute("amounts", vm.amounts());
         model.addAttribute("monthSpent", vm.monthSpent());

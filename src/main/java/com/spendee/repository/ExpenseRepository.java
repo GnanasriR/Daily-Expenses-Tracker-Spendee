@@ -11,6 +11,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Integer> {
 
     List<Expense> findByOwnerIdAndDateOrderByIdDesc(Integer ownerId, String date);
 
+    List<Expense> findByOwnerIdOrderByIdAsc(Integer ownerId);
+
     @Query("SELECT COALESCE(SUM(e.amount), 0.0) FROM Expense e WHERE e.owner.id = :ownerId")
     Double sumAmountByOwnerId(@Param("ownerId") Integer ownerId);
 

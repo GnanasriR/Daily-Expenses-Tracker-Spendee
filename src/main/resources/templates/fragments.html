@@ -1,19 +1,79 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="csrfMeta">
+  <meta name="_csrf" th:content="${_csrf.token}" th:if="${_csrf != null}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" th:if="${_csrf != null}"/>
+</head>
 <body>
   <nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-theme" aria-label="Main navigation">
     <div class="container-fluid">
       <a class="navbar-brand" th:href="@{/index}">SPENDEE</a>
-      <div class="d-flex align-items-center">
-        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/index}">Home</a>
-        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/dashboard}">Dashboard</a>
-        <a class="btn btn-sm btn-outline-light me-2" th:href="@{/settings}">Settings</a>
-        <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="d-inline m-0">
-          <button type="submit" class="btn btn-sm btn-danger">Logout</button>
-        </form>
-        <a sec:authorize="!isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/login}">Login</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#spendeeNav"
+              aria-controls="spendeeNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="spendeeNav">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
+          <a class="btn btn-sm btn-outline-light" th:href="@{/index}"
+             th:attr="aria-current=${currentPath == '/index' or currentPath == '/'} ? 'page' : null">Home</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/dashboard}"
+             th:attr="aria-current=${currentPath == '/dashboard'} ? 'page' : null">Dashboard</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/transactions}"
+             th:attr="aria-current=${currentPath == '/transactions'} ? 'page' : null">Transactions</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/budgets}"
+             th:attr="aria-current=${currentPath == '/budgets'} ? 'page' : null">Budgets</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/analytics}"
+             th:attr="aria-current=${currentPath == '/analytics'} ? 'page' : null">Analytics</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/goals}"
+             th:attr="aria-current=${currentPath == '/goals'} ? 'page' : null">Goals</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/recurring}"
+             th:attr="aria-current=${currentPath == '/recurring'} ? 'page' : null">Recurring</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/groups}"
+             th:attr="aria-current=${currentPath == '/groups'} ? 'page' : null">Groups</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/reports}"
+             th:attr="aria-current=${currentPath == '/reports'} ? 'page' : null">Reports</a>
+          <a sec:authorize="isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/settings}"
+             th:attr="aria-current=${currentPath == '/settings' or currentPath == '/edit_details'} ? 'page' : null">Settings</a>
+
+          <button sec:authorize="isAuthenticated()" type="button"
+                  class="btn btn-sm btn-outline-light position-relative"
+                  data-bs-toggle="modal" data-bs-target="#notificationsModal"
+                  aria-label="View notifications">
+            &#128276;
+            <span id="nav-notif-badge"
+                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                  th:classappend="${unreadNotificationsCount == null or unreadNotificationsCount == 0} ? 'd-none' : ''"
+                  th:text="${unreadNotificationsCount ?: 0}">0</span>
+          </button>
+
+          <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="d-inline m-0">
+            <button type="submit" class="btn btn-sm btn-danger">Logout</button>
+          </form>
+          <a sec:authorize="!isAuthenticated()" class="btn btn-sm btn-outline-light" th:href="@{/login}">Login</a>
+        </div>
       </div>
     </div>
+
+    <!-- Notifications Modal (authenticated users) -->
+    <div sec:authorize="isAuthenticated()" class="modal fade" id="notificationsModal" tabindex="-1"
+         aria-labelledby="notificationsModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="notificationsModalLabel">Notifications &amp; Alerts</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-0">
+            <div id="notifications-modal-list" class="list-group list-group-flush"></div>
+          </div>
+          <div class="modal-footer justify-content-between">
+            <button type="button" id="mark-all-notifs-btn" class="btn btn-sm btn-outline-secondary">Mark all read</button>
+            <button type="button" class="btn btn-primary btn-compact" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script th:src="@{/app-common.js}" defer></script>
   </nav>
 
   <div th:fragment="flashAlert" th:if="${flashMessage != null}"
@@ -24,5 +84,7 @@
     <span th:text="${flashMessage}">Notification</span>
     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
   </div>
+
+  <div th:fragment="toastRegion" id="spendee-toast-region" class="toast-region mb-2" aria-live="polite"></div>
 </body>
 </html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <th:block th:replace="~{fragments :: csrfMeta}"></th:block>
+  <title>Group Expense Splitting — Spendee</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <nav th:replace="~{fragments :: navbar}"></nav>
+
+  <div class="page-wrap page-wrap--wide">
+    <div class="main-card fade-in" role="main">
+      <div th:replace="~{fragments :: toastRegion}"></div>
+
+      <header class="page-header">
+        <h2>Group Expense Splitting</h2>
+        <span class="date-badge">Shared bills &amp; instant settlements</span>
+      </header>
+
+      <div class="row g-3">
+        <!-- Left: Groups List -->
+        <div class="col-12 col-lg-4">
+          <div class="section-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h3 class="section-title mb-0">Your Groups</h3>
+              <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newGroupModal">+ New</button>
+            </div>
+            <div id="groups-list" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right: Selected Group Workspace -->
+        <div class="col-12 col-lg-8">
+          <div id="group-empty-panel" class="section-card text-center py-5">
+            <div class="empty-state__icon" aria-hidden="true">&#128101;</div>
+            <p class="mb-0 text-muted">Select a group or create a new group to start splitting expenses.</p>
+          </div>
+
+          <div id="group-detail-panel" class="d-none">
+            <div class="section-card mb-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                  <h3 class="section-title mb-0" id="gd-name">Group Name</h3>
+                  <div class="small text-muted" id="gd-desc"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" id="open-add-member-btn" class="btn btn-outline-primary btn-sm">+ Member</button>
+                  <button type="button" id="open-add-gexp-btn" class="btn btn-primary btn-sm">+ Split Expense</button>
+                  <button type="button" id="del-group-btn" class="btn btn-outline-danger btn-sm">Delete Group</button>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 mb-2" id="gd-members-badges"></div>
+              <div class="small fw-bold" style="color: var(--color-navy);">
+                Total Group Spend: <span id="gd-total-spent">0.00</span>
+              </div>
+            </div>
+
+            <!-- Pending Balances (Who Owes Whom) -->
+            <div class="section-card mb-3">
+              <h4 class="section-title">Pending Balances</h4>
+              <div id="gd-pending-debts"></div>
+            </div>
+
+            <!-- Member Net Balances -->
+            <div class="section-card mb-3">
+              <h4 class="section-title">Member Summary</h4>
+              <div tabindex="0" role="region" aria-labelledby="mb-caption" class="table-wrapper">
+                <table class="table spendee-table">
+                  <caption id="mb-caption" class="visually-hidden">Group member balances</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Member</th>
+                      <th scope="col" class="text-end">Paid</th>
+                      <th scope="col" class="text-end">Share</th>
+                      <th scope="col" class="text-end">Net Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody id="gd-balances-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Group Expenses & Settlements -->
+            <div class="section-card mb-3">
+              <h4 class="section-title">Shared Expenses</h4>
+              <div id="gd-expenses-list" class="d-flex flex-column gap-2"></div>
+            </div>
+
+            <div class="section-card">
+              <h4 class="section-title">Settled History</h4>
+              <div id="gd-settlements-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Group Modal -->
+  <div class="modal fade" id="newGroupModal" tabindex="-1" aria-labelledby="newGroupLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="newGroupLabel">Create Expense Group</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="new-group-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="ng-name" class="form-label fw-bold">Group Name</label>
+              <input type="text" id="ng-name" class="form-control" maxlength="120" required placeholder="e.g. Goa Trip, Flatmates" />
+            </div>
+            <div class="mb-3">
+              <label for="ng-desc" class="form-label fw-bold">Description (Optional)</label>
+              <input type="text" id="ng-desc" class="form-control" maxlength="255" placeholder="Shared bills and outings" />
+            </div>
+            <div>
+              <label for="ng-members" class="form-label fw-bold">Other Members (comma-separated)</label>
+              <input type="text" id="ng-members" class="form-control" placeholder="e.g. Rahul, Priya, Arjun" />
+              <div class="form-text">You are automatically added as a member.</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-compact">Create Group</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="addMemberLabel">Add Group Member</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="add-member-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="am-name" class="form-label fw-bold">Member Name</label>
+              <input type="text" id="am-name" class="form-control" maxlength="80" required />
+            </div>
+            <div>
+              <label for="am-email" class="form-label fw-bold">Email (Optional)</label>
+              <input type="email" id="am-email" class="form-control" maxlength="120" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-compact">Add Member</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Group Expense Modal -->
+  <div class="modal fade" id="addGExpModal" tabindex="-1" aria-labelledby="addGExpLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="addGExpLabel">Record Shared Expense</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="add-gexp-form">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="ge-desc" class="form-label fw-bold">Description</label>
+              <input type="text" id="ge-desc" class="form-control" maxlength="200" required placeholder="e.g. Dinner, Cab fare" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="ge-amount" class="form-label fw-bold">Total Amount</label>
+                <input type="number" id="ge-amount" class="form-control" min="0.01" step="0.01" required />
+              </div>
+              <div class="col-6">
+                <label for="ge-date" class="form-label fw-bold">Date</label>
+                <input type="date" id="ge-date" class="form-control" required />
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="ge-payer" class="form-label fw-bold">Paid By</label>
+                <select id="ge-payer" class="form-select" required></select>
+              </div>
+              <div class="col-6">
+                <label for="ge-split-type" class="form-label fw-bold">Split Type</label>
+                <select id="ge-split-type" class="form-select" required>
+                  <option value="EQUAL">Equal Split</option>
+                  <option value="CUSTOM">Custom Split</option>
+                </select>
+              </div>
+            </div>
+            <div id="ge-equal-box">
+              <label class="form-label fw-bold small">Participants</label>
+              <div id="ge-participants" class="d-flex flex-column gap-1"></div>
+            </div>
+            <div id="ge-custom-box" class="d-none">
+              <label class="form-label fw-bold small">Custom Shares (must equal total)</label>
+              <div id="ge-custom-inputs" class="d-flex flex-column gap-2"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-compact">Save Shared Expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:inline="javascript">
+    window.SPENDEE_CURRENCY = /*[[${currencySymbol}]]*/ '₹';
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const newGroupModal = new bootstrap.Modal(document.getElementById('newGroupModal'));
+      const addMemberModal = new bootstrap.Modal(document.getElementById('addMemberModal'));
+      const addGExpModal = new bootstrap.Modal(document.getElementById('addGExpModal'));
+
+      let activeGroupId = null;
+      let activeGroup = null;
+
+      async function loadGroups(selectId) {
+        const listEl = document.getElementById('groups-list');
+        try {
+          const groups = await Spendee.apiFetch('/api/groups');
+          if (!groups.length) {
+            listEl.innerHTML = '<p class="small text-muted mb-0">No groups yet. Click "+ New" to create one.</p>';
+            activeGroupId = null;
+            document.getElementById('group-empty-panel').classList.remove('d-none');
+            document.getElementById('group-detail-panel').classList.add('d-none');
+            return;
+          }
+          if (selectId) activeGroupId = selectId;
+          if (!activeGroupId || !groups.some(g => g.id === activeGroupId)) {
+            activeGroupId = groups[0].id;
+          }
+          listEl.innerHTML = groups.map(g => `
+            <div class="group-pill ${g.id === activeGroupId ? 'active' : ''}" data-select-group="${g.id}" tabindex="0" role="button">
+              <div class="fw-bold" style="color: var(--color-navy);">${Spendee.escapeHtml(g.name)}</div>
+              <div class="small text-muted">${g.memberCount} member(s) · ${g.expenseCount} expense(s)</div>
+              <div class="small fw-semibold mt-1" style="color: var(--color-primary);">
+                Pending: ${Spendee.formatMoney(g.pendingBalanceTotal, window.SPENDEE_CURRENCY)}
+              </div>
+            </div>
+          `).join('');
+          await loadGroupDetail(activeGroupId);
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      }
+
+      async function loadGroupDetail(groupId) {
+        try {
+          activeGroup = await Spendee.apiFetch(`/api/groups/${groupId}`);
+          const sym = activeGroup.currencySymbol || window.SPENDEE_CURRENCY;
+          document.getElementById('group-empty-panel').classList.add('d-none');
+          document.getElementById('group-detail-panel').classList.remove('d-none');
+
+          document.getElementById('gd-name').textContent = activeGroup.name;
+          document.getElementById('gd-desc').textContent = activeGroup.description || '';
+          document.getElementById('gd-total-spent').textContent = Spendee.formatMoney(activeGroup.totalSpent, sym);
+
+          document.getElementById('gd-members-badges').innerHTML = activeGroup.members
+            .map(m => `<span class="badge badge-soft-primary">${Spendee.escapeHtml(m.name)}${m.owner ? ' (You)' : ''}</span>`).join('');
+
+          const debtsEl = document.getElementById('gd-pending-debts');
+          if (!activeGroup.pendingBalances.length) {
+            debtsEl.innerHTML = '<p class="small text-success fw-semibold mb-0">All balances are settled!</p>';
+          } else {
+            debtsEl.innerHTML = activeGroup.pendingBalances.map(d => `
+              <div class="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom gap-2">
+                <span class="small">
+                  <strong>${Spendee.escapeHtml(d.fromMemberName)}</strong> owes
+                  <strong>${Spendee.escapeHtml(d.toMemberName)}</strong>
+                  <strong class="ms-1" style="color: var(--color-danger);">${Spendee.formatMoney(d.amount, sym)}</strong>
+                </span>
+                <button type="button" class="btn btn-sm btn-success"
+                        data-settle-from="${d.fromMemberId}" data-settle-to="${d.toMemberId}" data-settle-amt="${d.amount}">
+                  Mark Settled
+                </button>
+              </div>
+            `).join('');
+          }
+
+          document.getElementById('gd-balances-tbody').innerHTML = activeGroup.memberBalances.map(b => {
+            const netClass = b.netBalance > 0 ? 'text-success' : (b.netBalance < 0 ? 'text-danger' : '');
+            const prefix = b.netBalance > 0 ? '+' : '';
+            return `<tr>
+              <td><strong>${Spendee.escapeHtml(b.memberName)}</strong></td>
+              <td class="text-end">${Spendee.formatMoney(b.totalPaid, sym)}</td>
+              <td class="text-end">${Spendee.formatMoney(b.totalShare, sym)}</td>
+              <td class="text-end fw-bold ${netClass}">${prefix}${Spendee.formatMoney(b.netBalance, sym)}</td>
+            </tr>`;
+          }).join('');
+
+          const expEl = document.getElementById('gd-expenses-list');
+          if (!activeGroup.expenses.length) {
+            expEl.innerHTML = '<p class="small text-muted mb-0">No shared expenses recorded yet.</p>';
+          } else {
+            expEl.innerHTML = activeGroup.expenses.map(ex => {
+              const splitsHtml = ex.splits.map(s => `
+                <div class="d-flex justify-content-between align-items-center small py-1">
+                  <span>${Spendee.escapeHtml(s.memberName)}: ${Spendee.formatMoney(s.shareAmount, sym)}</span>
+                  ${s.settled
+                    ? '<span class="badge bg-success">Settled</span>'
+                    : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-settle-split="${s.id}">Settle</button>`}
+                </div>
+              `).join('');
+              return `<div class="budget-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <div>
+                    <strong style="color: var(--color-navy);">${Spendee.escapeHtml(ex.description)}</strong>
+                    <div class="small text-muted">${Spendee.escapeHtml(ex.expenseDate)} · Paid by <strong>${Spendee.escapeHtml(ex.paidByMemberName)}</strong> (${ex.splitType})</div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold" style="color: var(--color-primary);">${Spendee.formatMoney(ex.totalAmount, sym)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-del-gexp="${ex.id}">&times;</button>
+                  </div>
+                </div>
+                <div class="border-top mt-2 pt-1">${splitsHtml}</div>
+              </div>`;
+            }).join('');
+          }
+
+          const settEl = document.getElementById('gd-settlements-list');
+          if (!activeGroup.settlements.length) {
+            settEl.innerHTML = '<p class="small text-muted mb-0">No settlements recorded yet.</p>';
+          } else {
+            settEl.innerHTML = activeGroup.settlements.map(s => `
+              <div class="small py-1 border-bottom d-flex justify-content-between">
+                <span><strong>${Spendee.escapeHtml(s.fromMemberName)}</strong> paid <strong>${Spendee.escapeHtml(s.toMemberName)}</strong></span>
+                <span class="fw-bold text-success">${Spendee.formatMoney(s.amount, sym)}</span>
+              </div>
+            `).join('');
+          }
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      }
+
+      document.getElementById('groups-list').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-select-group]');
+        if (!pill) return;
+        activeGroupId = Number(pill.dataset.selectGroup);
+        document.querySelectorAll('.group-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        loadGroupDetail(activeGroupId);
+      });
+
+      document.getElementById('new-group-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rawMembers = document.getElementById('ng-members').value
+          .split(',').map(s => s.trim()).filter(Boolean)
+          .map(name => ({ name }));
+        try {
+          const created = await Spendee.apiFetch('/api/groups', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('ng-name').value.trim(),
+              description: document.getElementById('ng-desc').value.trim(),
+              members: rawMembers
+            })
+          });
+          newGroupModal.hide();
+          document.getElementById('new-group-form').reset();
+          Spendee.showToast('Group created!', 'success');
+          await loadGroups(created.id);
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      document.getElementById('open-add-member-btn').addEventListener('click', () => {
+        document.getElementById('add-member-form').reset();
+        addMemberModal.show();
+      });
+
+      document.getElementById('add-member-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await Spendee.apiFetch(`/api/groups/${activeGroupId}/members`, {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('am-name').value.trim(),
+              email: document.getElementById('am-email').value.trim()
+            })
+          });
+          addMemberModal.hide();
+          Spendee.showToast('Member added!', 'success');
+          await loadGroups(activeGroupId);
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      document.getElementById('open-add-gexp-btn').addEventListener('click', () => {
+        if (!activeGroup) return;
+        document.getElementById('add-gexp-form').reset();
+        document.getElementById('ge-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('ge-split-type').value = 'EQUAL';
+        document.getElementById('ge-equal-box').classList.remove('d-none');
+        document.getElementById('ge-custom-box').classList.add('d-none');
+
+        document.getElementById('ge-payer').innerHTML = activeGroup.members
+          .map(m => `<option value="${m.id}">${Spendee.escapeHtml(m.name)}</option>`).join('');
+
+        document.getElementById('ge-participants').innerHTML = activeGroup.members.map(m => `
+          <div class="form-check">
+            <input class="form-check-input ge-part-cb" type="checkbox" value="${m.id}" id="part-${m.id}" checked>
+            <label class="form-check-label small" for="part-${m.id}">${Spendee.escapeHtml(m.name)}</label>
+          </div>
+        `).join('');
+
+        document.getElementById('ge-custom-inputs').innerHTML = activeGroup.members.map(m => `
+          <div class="input-group input-group-sm">
+            <span class="input-group-text" style="min-width: 110px;">${Spendee.escapeHtml(m.name)}</span>
+            <input type="number" class="form-control ge-custom-input" data-member-id="${m.id}" min="0" step="0.01" value="0.00" />
+          </div>
+        `).join('');
+
+        addGExpModal.show();
+      });
+
+      document.getElementById('ge-split-type').addEventListener('change', (e) => {
+        const isCustom = e.target.value === 'CUSTOM';
+        document.getElementById('ge-equal-box').classList.toggle('d-none', isCustom);
+        document.getElementById('ge-custom-box').classList.toggle('d-none', !isCustom);
+      });
+
+      document.getElementById('add-gexp-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const splitType = document.getElementById('ge-split-type').value;
+        const body = {
+          description: document.getElementById('ge-desc').value.trim(),
+          totalAmount: Number(document.getElementById('ge-amount').value),
+          paidByMemberId: Number(document.getElementById('ge-payer').value),
+          splitType,
+          expenseDate: document.getElementById('ge-date').value
+        };
+        if (splitType === 'EQUAL') {
+          body.participantMemberIds = [...document.querySelectorAll('.ge-part-cb:checked')].map(cb => Number(cb.value));
+        } else {
+          const customSplits = {};
+          document.querySelectorAll('.ge-custom-input').forEach(inp => {
+            customSplits[inp.dataset.memberId] = Number(inp.value || 0);
+          });
+          body.customSplits = customSplits;
+        }
+        try {
+          await Spendee.apiFetch(`/api/groups/${activeGroupId}/expenses`, {
+            method: 'POST',
+            body: JSON.stringify(body)
+          });
+          addGExpModal.hide();
+          Spendee.showToast('Shared expense added!', 'success');
+          await loadGroups(activeGroupId);
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      document.getElementById('group-detail-panel').addEventListener('click', async (e) => {
+        const settleBtn = e.target.closest('[data-settle-from]');
+        if (settleBtn) {
+          try {
+            await Spendee.apiFetch(`/api/groups/${activeGroupId}/settlements`, {
+              method: 'POST',
+              body: JSON.stringify({
+                fromMemberId: Number(settleBtn.dataset.settleFrom),
+                toMemberId: Number(settleBtn.dataset.settleTo),
+                amount: Number(settleBtn.dataset.settleAmt),
+                note: 'Balance settlement'
+              })
+            });
+            Spendee.showToast('Payment marked as settled!', 'success');
+            await loadGroups(activeGroupId);
+          } catch (err) {
+            Spendee.showToast(err.message, 'danger');
+          }
+          return;
+        }
+        const splitBtn = e.target.closest('[data-settle-split]');
+        if (splitBtn) {
+          try {
+            await Spendee.apiFetch(`/api/groups/${activeGroupId}/splits/${splitBtn.dataset.settleSplit}/settle`, { method: 'POST' });
+            Spendee.showToast('Split settled!', 'success');
+            await loadGroups(activeGroupId);
+          } catch (err) {
+            Spendee.showToast(err.message, 'danger');
+          }
+          return;
+        }
+        const delExpBtn = e.target.closest('[data-del-gexp]');
+        if (delExpBtn) {
+          if (!confirm('Delete this shared expense?')) return;
+          try {
+            await Spendee.apiFetch(`/api/groups/${activeGroupId}/expenses/${delExpBtn.dataset.delGexp}`, { method: 'DELETE' });
+            Spendee.showToast('Shared expense deleted.', 'success');
+            await loadGroups(activeGroupId);
+          } catch (err) {
+            Spendee.showToast(err.message, 'danger');
+          }
+        }
+      });
+
+      document.getElementById('del-group-btn').addEventListener('click', async () => {
+        if (!activeGroupId || !confirm('Delete this group and all its expenses?')) return;
+        try {
+          await Spendee.apiFetch(`/api/groups/${activeGroupId}`, { method: 'DELETE' });
+          Spendee.showToast('Group deleted.', 'success');
+          activeGroupId = null;
+          await loadGroups();
+        } catch (err) {
+          Spendee.showToast(err.message, 'danger');
+        }
+      });
+
+      loadGroups();
+    });
+  </script>
+</body>
+</html>
