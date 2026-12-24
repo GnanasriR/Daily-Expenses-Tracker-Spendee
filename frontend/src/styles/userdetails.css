@@ -1,0 +1,68 @@
+/* Scoped styles from original userdetails.html */
+.userdetails-page {
+  font-family: Arial, sans-serif;
+  background-color: #e6f2f1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 16px;
+}
+
+.userdetails-page .form-container {
+  background: #fff;
+  padding: 24px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 400px;
+}
+
+.userdetails-page h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #333;
+  font-family: Arial, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.userdetails-page label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+  color: #555;
+}
+
+.userdetails-page input,
+.userdetails-page select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.userdetails-page input:focus,
+.userdetails-page select:focus {
+  border-color: #007bff;
+  outline: none;
+}
+
+.userdetails-page button[type='submit'] {
+  width: 100%;
+  padding: 12px;
+  background-color: #007bff;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.userdetails-page button[type='submit']:hover {
+  background-color: #10375c;
+}

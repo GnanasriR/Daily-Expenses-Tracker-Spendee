@@ -1,0 +1,10 @@
+/* Dashboard-specific overrides (extends style.css) */
+.dashboard-wrap .page-header {
+  margin-bottom: 28px;
+}
+
+.dashboard-chart {
+  margin-top: 8px;
+  width: 100% !important;
+  height: auto !important;
+}
