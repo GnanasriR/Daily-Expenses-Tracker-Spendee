@@ -30,7 +30,7 @@ export default function GoalsPage() {
   });
 
   useEffect(() => {
-    document.title = 'Savings Goals — Spendee';
+    document.title = 'Savings Goals — FinBuddy';
   }, []);
 
   const loadGoals = useCallback(async () => {
@@ -125,7 +125,7 @@ export default function GoalsPage() {
         body: JSON.stringify(body),
       });
       setContribModalOpen(false);
-      showToast('Contribution added!', 'success');
+      showToast('Contribution added and deducted from monthly income!', 'success');
       await loadGoals();
     } catch (err) {
       showToast(err.message, 'danger');
@@ -186,7 +186,7 @@ export default function GoalsPage() {
               const done = g.status === 'COMPLETED';
               const recentContribs = (g.contributions || []).slice(0, 3);
               return (
-                <div key={g.id} className="col-12 col-md-6 col-xl-4">
+                <div key={g.id} className="col-12 col-md-6">
                   <div className="section-card h-100 d-flex flex-column justify-content-between">
                     <div>
                       <div className="d-flex justify-content-between align-items-start mb-2">

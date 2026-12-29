@@ -15,7 +15,7 @@ export default function DashboardPage() {
   const { showToast } = useToast();
 
   useEffect(() => {
-    document.title = 'Dashboard — Spendee';
+    document.title = 'Dashboard — FinBuddy';
     AOS.init({ duration: 600, once: true, offset: 40 });
   }, []);
 
@@ -99,7 +99,10 @@ export default function DashboardPage() {
     <>
       <Navbar />
 
-      <div className="page-wrap page-wrap--wide dashboard-wrap">
+      <div
+        className="page-wrap page-wrap--wide dashboard-wrap"
+        style={{ maxWidth: '816px' }}
+      >
         <div className="main-card fade-in hover-lift" role="main" data-aos="fade-up">
           <ToastRegion />
 
@@ -151,7 +154,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="stat-grid__item">
-                  <div className="label">This Month Spent</div>
+                  <div className="label">This Month Deducted</div>
                   <div className="value">
                     <span>{sym}</span>
                     <span>{formatDecimal(vm.monthSpent)}</span>
@@ -159,9 +162,128 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Budget Utilization, Daily Spending Limit & Category Chart */}
+              {/* Total Savings & Monthly Income Deduction Breakdown */}
               <div className="row g-3 mb-4">
-                <div className="col-12 col-md-6 col-xl-4">
+                <div className="col-12 col-md-5">
+                  <div className="stat-card h-100 mb-0 flex-column align-items-start justify-content-between">
+                    <div>
+                      <p className="stat-card__label">Total Savings</p>
+                      <p className="stat-card__value">
+                        {sym}
+                        {formatDecimal(vm.totalSavings)}
+                      </p>
+                      <p className="small mb-0 mt-2 opacity-75">
+                        Remaining income automatically rolls over here at the
+                        end of each month.
+                      </p>
+                    </div>
+                    {vm.monthlyBreakdown && (
+                      <div className="small mt-3 pt-2 border-top border-light border-opacity-25 w-100">
+                        <span className="opacity-75">
+                          Projected rollover ({vm.monthlyBreakdown.month}):{' '}
+                        </span>
+                        <strong>
+                          {sym}
+                          {formatDecimal(vm.monthlyBreakdown.rolloverEligible)}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="col-12 col-md-7">
+                  <div className="section-card h-100">
+                    <h3 className="section-title mb-2">
+                      Monthly Income Breakdown
+                      {vm.monthlyBreakdown ? ` (${vm.monthlyBreakdown.month})` : ''}
+                    </h3>
+                    {vm.monthlyBreakdown ? (
+                      <div className="small">
+                        <div className="d-flex justify-content-between py-1 border-bottom">
+                          <span className="fw-semibold">Monthly Income</span>
+                          <span className="fw-bold text-success">
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.income)}
+                          </span>
+                        </div>
+                        <div className="d-flex justify-content-between py-1 border-bottom">
+                          <span>&minus; Regular Expenses</span>
+                          <span>
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.regularExpenses)}
+                          </span>
+                        </div>
+                        <div className="d-flex justify-content-between py-1 border-bottom">
+                          <span>&minus; Recurring Payments</span>
+                          <span>
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.recurringExpenses)}
+                          </span>
+                        </div>
+                        <div className="d-flex justify-content-between py-1 border-bottom">
+                          <span>&minus; Savings Goal Contributions</span>
+                          <span>
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.savingsContributions)}
+                          </span>
+                        </div>
+                        <div className="d-flex justify-content-between py-1 border-bottom">
+                          <span>&minus; Split Expenses (Your Share)</span>
+                          <span>
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.splitExpenses)}
+                          </span>
+                        </div>
+                        <div className="d-flex justify-content-between pt-2 fw-bold">
+                          <span style={{ color: 'var(--color-navy)' }}>
+                            = Remaining Income
+                          </span>
+                          <span
+                            style={{
+                              color:
+                                Number(vm.monthlyBreakdown.remainingIncome) < 0
+                                  ? 'var(--color-danger)'
+                                  : 'var(--color-primary)',
+                            }}
+                          >
+                            {sym}
+                            {formatDecimal(vm.monthlyBreakdown.remainingIncome)}
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="small text-muted mb-0">No breakdown available.</p>
+                    )}
+
+                    {vm.savingsHistory?.length > 0 && (
+                      <div className="border-top mt-3 pt-2">
+                        <div
+                          className="small fw-bold mb-1"
+                          style={{ color: 'var(--color-navy)' }}
+                        >
+                          Recent Month-End Rollovers
+                        </div>
+                        {vm.savingsHistory.map((h) => (
+                          <div
+                            key={h.id}
+                            className="d-flex justify-content-between small text-muted"
+                          >
+                            <span>{h.closureMonth}</span>
+                            <span className="fw-semibold text-success">
+                              +{sym}
+                              {formatDecimal(h.rolledOverAmount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Budget Utilization & Daily Spending Limit */}
+              <div className="row g-3 mb-4">
+                <div className="col-12 col-md-6">
                   <div className="section-card h-100">
                     <div className="d-flex justify-content-between align-items-center mb-2">
                       <h3 className="section-title mb-0">Monthly Budget</h3>
@@ -234,7 +356,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="col-12 col-md-6 col-xl-4">
+                <div className="col-12 col-md-6">
                   <div className="section-card h-100">
                     <div className="d-flex justify-content-between align-items-center mb-2">
                       <h3 className="section-title mb-0">Daily Spending Limit</h3>
@@ -278,8 +400,12 @@ export default function DashboardPage() {
                     )}
                   </div>
                 </div>
-                <div className="col-12 col-xl-4">
-                  <figure className="chart-container h-100 m-0">
+              </div>
+
+              {/* Charts */}
+              <div className="row g-3 mb-4">
+                <div className="col-12">
+                  <figure className="chart-container h-100">
                     <ChartCanvas
                       id="expenseChart"
                       className="dashboard-chart"

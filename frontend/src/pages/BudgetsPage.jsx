@@ -90,7 +90,7 @@ export default function BudgetsPage() {
   const [bAmount, setBAmount] = useState('');
 
   useEffect(() => {
-    document.title = 'Smart Budgets & Daily Limit — Spendee';
+    document.title = 'Smart Budgets & Daily Limit — FinBuddy';
   }, []);
 
   const loadCategories = useCallback(async () => {
@@ -221,76 +221,38 @@ export default function BudgetsPage() {
             </button>
           </div>
 
-          {/* Daily Spending Limit & Overall Monthly Budget */}
-          <div className="row g-3 mb-4">
-            <div className="col-12 col-lg-6">
-              <div
-                className="stat-card h-100 mb-0"
-                id="daily-limit-card"
-                aria-label="Dynamic daily spending limit"
-              >
-                <div>
-                  <p className="stat-card__label">Recommended Daily Spending Limit</p>
-                  <p className="stat-card__value" id="daily-limit-value">
-                    {!dl
-                      ? '--'
-                      : dl.hasMonthlyBudget
-                      ? formatMoney(dl.recommendedDailyLimit, sym)
-                      : 'Not Set'}
-                  </p>
-                  <p className="small mb-0 mt-1 opacity-75" id="daily-limit-sub">
-                    {!dl
-                      ? 'Loading...'
-                      : dl.hasMonthlyBudget
-                      ? `${dl.statusMessage} (Remaining: ${formatMoney(
-                          dl.remainingBudget,
-                          sym
-                        )} / ${dl.remainingDays} day(s))`
-                      : dl.statusMessage}
-                  </p>
-                </div>
-                <div className="text-end">
-                  <div className="small text-uppercase fw-bold opacity-75">
-                    Today Spent
-                  </div>
-                  <div className="fs-5 fw-bold" id="daily-today-spent">
-                    {dl ? formatMoney(dl.todaySpent, sym) : '--'}
-                  </div>
-                </div>
-              </div>
+          {/* Daily Spending Limit Highlight Card */}
+          <div
+            className="stat-card mb-4"
+            id="daily-limit-card"
+            aria-label="Dynamic daily spending limit"
+          >
+            <div>
+              <p className="stat-card__label">Recommended Daily Spending Limit</p>
+              <p className="stat-card__value" id="daily-limit-value">
+                {!dl
+                  ? '--'
+                  : dl.hasMonthlyBudget
+                  ? formatMoney(dl.recommendedDailyLimit, sym)
+                  : 'Not Set'}
+              </p>
+              <p className="small mb-0 mt-1 opacity-75" id="daily-limit-sub">
+                {!dl
+                  ? 'Loading...'
+                  : dl.hasMonthlyBudget
+                  ? `${dl.statusMessage} (Remaining: ${formatMoney(
+                      dl.remainingBudget,
+                      sym
+                    )} / ${dl.remainingDays} day(s))`
+                  : dl.statusMessage}
+              </p>
             </div>
-
-            <div className="col-12 col-lg-6">
-              <div className="section-card h-100">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <h3 className="section-title mb-0">Overall Monthly Budget</h3>
-                  <span className="small text-muted" id="overall-summary-text">
-                    {data
-                      ? `Total spent in ${data.month}: ${formatMoney(
-                          data.totalSpentThisMonth,
-                          sym
-                        )}`
-                      : ''}
-                  </span>
-                </div>
-                <div id="overall-budget-body">
-                  {loading ? (
-                    'Loading...'
-                  ) : data?.overallBudget ? (
-                    <BudgetCard
-                      b={data.overallBudget}
-                      sym={sym}
-                      onEdit={openEditModal}
-                      onDelete={handleDelete}
-                    />
-                  ) : (
-                    <div className="empty-state py-3">
-                      <p>
-                        No overall monthly budget set for {data?.month || month}.
-                      </p>
-                    </div>
-                  )}
-                </div>
+            <div className="text-end">
+              <div className="small text-uppercase fw-bold opacity-75">
+                Today Spent
+              </div>
+              <div className="fs-5 fw-bold" id="daily-today-spent">
+                {dl ? formatMoney(dl.todaySpent, sym) : '--'}
               </div>
             </div>
           </div>
@@ -304,13 +266,46 @@ export default function BudgetsPage() {
             </div>
           )}
 
+          {/* Overall Budget Section */}
+          <div className="section-card mb-4">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h3 className="section-title mb-0">Overall Monthly Budget</h3>
+              <span className="small text-muted" id="overall-summary-text">
+                {data
+                  ? `Total spent in ${data.month}: ${formatMoney(
+                      data.totalSpentThisMonth,
+                      sym
+                    )}`
+                  : ''}
+              </span>
+            </div>
+            <div id="overall-budget-body">
+              {loading ? (
+                'Loading...'
+              ) : data?.overallBudget ? (
+                <BudgetCard
+                  b={data.overallBudget}
+                  sym={sym}
+                  onEdit={openEditModal}
+                  onDelete={handleDelete}
+                />
+              ) : (
+                <div className="empty-state py-3">
+                  <p>
+                    No overall monthly budget set for {data?.month || month}.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Exceeded Budgets Highlight */}
           {data?.exceededBudgets?.length > 0 && (
             <div id="exceeded-section" className="mb-4">
               <h3 className="section-title text-danger">Exceeded Budgets</h3>
               <div id="exceeded-list" className="row g-3">
                 {data.exceededBudgets.map((b) => (
-                  <div key={b.id} className="col-12 col-md-6 col-xl-4">
+                  <div key={b.id} className="col-12 col-md-6">
                     <BudgetCard
                       b={b}
                       sym={sym}
@@ -329,7 +324,7 @@ export default function BudgetsPage() {
             <div id="category-budgets-list" className="row g-3">
               {data?.categoryBudgets?.length > 0 ? (
                 data.categoryBudgets.map((b) => (
-                  <div key={b.id} className="col-12 col-md-6 col-xl-4">
+                  <div key={b.id} className="col-12 col-md-6">
                     <BudgetCard
                       b={b}
                       sym={sym}

@@ -22,14 +22,17 @@ public class SavingsGoalService {
 
     private final SavingsGoalRepository savingsGoalRepository;
     private final SavingsContributionRepository contributionRepository;
+    private final BudgetAndDailyLimitService budgetAndDailyLimitService;
     private final NotificationService notificationService;
 
     public SavingsGoalService(
             SavingsGoalRepository savingsGoalRepository,
             SavingsContributionRepository contributionRepository,
+            BudgetAndDailyLimitService budgetAndDailyLimitService,
             NotificationService notificationService) {
         this.savingsGoalRepository = savingsGoalRepository;
         this.contributionRepository = contributionRepository;
+        this.budgetAndDailyLimitService = budgetAndDailyLimitService;
         this.notificationService = notificationService;
     }
 
@@ -86,6 +89,7 @@ public class SavingsGoalService {
         contribution.setNote(request.getNote() != null ? request.getNote().trim() : null);
         contribution.setContributionDate(request.getContributionDate() != null ? request.getContributionDate() : LocalDate.now());
         contributionRepository.save(contribution);
+        budgetAndDailyLimitService.evaluateAlertsAfterExpense(user, contribution.getContributionDate());
 
         BigDecimal updatedSaved = goal.getSavedAmount().add(contribAmount).setScale(2, RoundingMode.HALF_UP);
         goal.setSavedAmount(updatedSaved);

@@ -49,10 +49,15 @@ public class RecurringExpenseApiController {
         return recurringExpenseService.toggleActive(requireUser(), id);
     }
 
+    @PostMapping("/{id}/mark-cleared")
+    public RecurringExpenseDto markCleared(@PathVariable Long id) {
+        return recurringExpenseService.markCleared(requireUser(), id);
+    }
+
     @PostMapping("/process-due")
     public Map<String, Object> processDue() {
-        int generated = recurringExpenseService.processDueForUser(requireUser());
-        return Map.of("generatedCount", generated);
+        int notified = recurringExpenseService.processDueForUser(requireUser());
+        return Map.of("generatedCount", 0, "notifiedCount", notified);
     }
 
     @DeleteMapping("/{id}")

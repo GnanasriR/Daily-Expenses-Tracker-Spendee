@@ -3,6 +3,7 @@ package com.spendee.service;
 import com.spendee.dto.RecurringExpenseDto;
 import com.spendee.dto.RecurringExpenseDto.RecurringSummaryResponse;
 import com.spendee.dto.RecurringExpenseRequest;
+import com.spendee.exception.BusinessValidationException;
 import com.spendee.exception.ResourceNotFoundException;
 import com.spendee.model.*;
 import com.spendee.repository.ExpenseRepository;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -110,7 +112,8 @@ public class RecurringExpenseService {
             rec.setNextPaymentDate(request.getNextPaymentDate());
         }
 
-        return toDto(recurringExpenseRepository.save(rec), LocalDate.now());
+        RecurringExpense saved = recurringExpenseRepository.save(rec);
+        return toDto(saved, LocalDate.now());
     }
 
     @Transactional
@@ -118,7 +121,8 @@ public class RecurringExpenseService {
         RecurringExpense rec = recurringExpenseRepository.findByIdAndUserId(recurringId, user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Recurring expense not found."));
         rec.setActive(!rec.isActive());
-        return toDto(recurringExpenseRepository.save(rec), LocalDate.now());
+        RecurringExpense saved = recurringExpenseRepository.save(rec);
+        return toDto(saved, LocalDate.now());
     }
 
     @Transactional
@@ -128,73 +132,127 @@ public class RecurringExpenseService {
         recurringExpenseRepository.delete(rec);
     }
 
+    /**
+     * Marks the current month's cycle of a recurring payment as cleared/paid.
+     * - Only when cleared is it recorded as an expense transaction (dated today, in the current month)
+     *   and deducted from monthly budget, daily spending limit, reports, dashboard, and monthly income.
+     * - Once cleared in the current month, it cannot be cleared again until the 1st of next month.
+     */
+    @Transactional
+    public RecurringExpenseDto markCleared(User user, Long recurringId) {
+        RecurringExpense rec = recurringExpenseRepository.findByIdAndUserId(recurringId, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Recurring expense not found."));
+
+        LocalDate today = LocalDate.now();
+        YearMonth currentYm = YearMonth.from(today);
+        LocalDate firstOfNextMonth = currentYm.plusMonths(1).atDay(1);
+
+        if (rec.getLastGeneratedDate() != null
+                && YearMonth.from(rec.getLastGeneratedDate()).equals(currentYm)) {
+            throw new BusinessValidationException(
+                    "'" + rec.getDescription() + "' is already cleared for " + currentYm
+                    + ". It can be cleared again on " + firstOfNextMonth + ".");
+        }
+
+        boolean alreadyExistsToday = transactionRepository
+                .existsByRecurringExpenseIdAndTransactionDate(rec.getId(), today);
+
+        if (!alreadyExistsToday) {
+            Expense legacy = new Expense(
+                    rec.getDescription().length() > 100 ? rec.getDescription().substring(0, 100) : rec.getDescription(),
+                    rec.getAmount().doubleValue(),
+                    rec.getUser(),
+                    today.toString()
+            );
+            Expense savedLegacy = expenseRepository.save(legacy);
+
+            Transaction tx = new Transaction();
+            tx.setUser(rec.getUser());
+            tx.setType(TransactionType.EXPENSE);
+            tx.setDescription(rec.getDescription());
+            tx.setAmount(rec.getAmount().setScale(2, RoundingMode.HALF_UP));
+            tx.setCategory(rec.getCategory());
+            tx.setPaymentMethod(rec.getPaymentMethod());
+            tx.setTransactionDate(today);
+            tx.setRecurringExpense(rec);
+            tx.setLegacyExpenseId(savedLegacy.getId());
+            transactionRepository.save(tx);
+
+            String symbol = validationService.extractCurrencySymbol(rec.getUser().getCurrency());
+            notificationService.createIfAbsent(
+                    rec.getUser(),
+                    "Recurring Payment Cleared",
+                    "Cleared '" + rec.getDescription() + "' (" + symbol + rec.getAmount() + ") for " + currentYm + ".",
+                    NotificationType.RECURRING_GENERATED,
+                    NotificationSeverity.SUCCESS,
+                    "REC:" + rec.getId() + ":" + currentYm
+            );
+            budgetAndDailyLimitService.evaluateAlertsAfterExpense(rec.getUser(), today);
+        }
+
+        rec.setLastGeneratedDate(today);
+        LocalDate advanced = advanceDate(rec.getNextPaymentDate(), rec.getFrequency());
+        if (advanced.isBefore(firstOfNextMonth)) {
+            advanced = firstOfNextMonth;
+        }
+        rec.setNextPaymentDate(advanced);
+        RecurringExpense saved = recurringExpenseRepository.save(rec);
+        return toDto(saved, today);
+    }
+
+    /**
+     * Checks all active recurring rules that are past due without being cleared and sends
+     * overdue reminder notifications. Does NOT auto-create expense transactions.
+     */
+    @Transactional
+    public int notifyOverdueRecurringExpenses() {
+        LocalDate today = LocalDate.now();
+        List<RecurringExpense> overdueList = recurringExpenseRepository
+                .findByActiveTrueAndNextPaymentDateLessThanEqual(today.minusDays(1));
+        int notified = 0;
+        for (RecurringExpense rec : overdueList) {
+            String symbol = validationService.extractCurrencySymbol(rec.getUser().getCurrency());
+            notificationService.createIfAbsent(
+                    rec.getUser(),
+                    "Recurring Payment Overdue",
+                    "'" + rec.getDescription() + "' (" + symbol + rec.getAmount()
+                            + ") was due on " + rec.getNextPaymentDate()
+                            + " and has not been marked cleared yet.",
+                    NotificationType.RECURRING_OVERDUE,
+                    NotificationSeverity.WARNING,
+                    "REC_OVERDUE:" + rec.getId() + ":" + rec.getNextPaymentDate()
+            );
+            notified++;
+        }
+        return notified;
+    }
+
     @Transactional
     public int processDueRecurringExpenses() {
-        LocalDate today = LocalDate.now();
-        List<RecurringExpense> dueList = recurringExpenseRepository.findByActiveTrueAndNextPaymentDateLessThanEqual(today);
-        return processList(dueList, today);
+        return notifyOverdueRecurringExpenses();
     }
 
     @Transactional
     public int processDueForUser(User user) {
         LocalDate today = LocalDate.now();
         List<RecurringExpense> dueList = recurringExpenseRepository
-                .findByUserIdAndActiveTrueAndNextPaymentDateLessThanEqual(user.getId(), today);
-        return processList(dueList, today);
-    }
-
-    private int processList(List<RecurringExpense> dueList, LocalDate today) {
-        int generatedCount = 0;
+                .findByUserIdAndActiveTrueAndNextPaymentDateLessThanEqual(user.getId(), today.minusDays(1));
+        int notified = 0;
         for (RecurringExpense rec : dueList) {
-            int guard = 0;
-            while (rec.isActive() && !rec.getNextPaymentDate().isAfter(today) && guard < 366) {
-                guard++;
-                LocalDate dueDate = rec.getNextPaymentDate();
-
-                boolean alreadyExists = transactionRepository.existsByRecurringExpenseIdAndTransactionDate(rec.getId(), dueDate)
-                        || (rec.getLastGeneratedDate() != null && rec.getLastGeneratedDate().equals(dueDate));
-
-                if (!alreadyExists) {
-                    Expense legacy = new Expense(
-                            rec.getDescription().length() > 100 ? rec.getDescription().substring(0, 100) : rec.getDescription(),
-                            rec.getAmount().doubleValue(),
-                            rec.getUser(),
-                            dueDate.toString()
-                    );
-                    Expense savedLegacy = expenseRepository.save(legacy);
-
-                    Transaction tx = new Transaction();
-                    tx.setUser(rec.getUser());
-                    tx.setType(TransactionType.EXPENSE);
-                    tx.setDescription(rec.getDescription());
-                    tx.setAmount(rec.getAmount().setScale(2, RoundingMode.HALF_UP));
-                    tx.setCategory(rec.getCategory());
-                    tx.setPaymentMethod(rec.getPaymentMethod());
-                    tx.setTransactionDate(dueDate);
-                    tx.setRecurringExpense(rec);
-                    tx.setLegacyExpenseId(savedLegacy.getId());
-                    transactionRepository.save(tx);
-
-                    rec.setLastGeneratedDate(dueDate);
-                    generatedCount++;
-
-                    String symbol = validationService.extractCurrencySymbol(rec.getUser().getCurrency());
-                    notificationService.createIfAbsent(
-                            rec.getUser(),
-                            "Recurring Expense Recorded",
-                            "Auto-recorded '" + rec.getDescription() + "' (" + symbol + rec.getAmount() + ") for " + dueDate + ".",
-                            NotificationType.RECURRING_GENERATED,
-                            NotificationSeverity.INFO,
-                            "REC:" + rec.getId() + ":" + dueDate
-                    );
-                    budgetAndDailyLimitService.evaluateAlertsAfterExpense(rec.getUser(), dueDate);
-                }
-
-                rec.setNextPaymentDate(advanceDate(dueDate, rec.getFrequency()));
-            }
-            recurringExpenseRepository.save(rec);
+            String symbol = validationService.extractCurrencySymbol(rec.getUser().getCurrency());
+            notificationService.createIfAbsent(
+                    rec.getUser(),
+                    "Recurring Payment Overdue",
+                    "'" + rec.getDescription() + "' (" + symbol + rec.getAmount()
+                            + ") was due on " + rec.getNextPaymentDate()
+                            + " and has not been marked cleared yet.",
+                    NotificationType.RECURRING_OVERDUE,
+                    NotificationSeverity.WARNING,
+                    "REC_OVERDUE:" + rec.getId() + ":" + rec.getNextPaymentDate()
+            );
+            notified++;
         }
-        return generatedCount;
+        return notified;
     }
 
     public LocalDate advanceDate(LocalDate date, RecurringFrequency frequency) {
@@ -216,7 +274,12 @@ public class RecurringExpenseService {
     }
 
     private RecurringExpenseDto toDto(RecurringExpense r, LocalDate today) {
-        boolean overdue = r.isActive() && r.getNextPaymentDate().isBefore(today);
+        YearMonth currentYm = YearMonth.from(today);
+        boolean clearedThisMonth = r.getLastGeneratedDate() != null
+                && YearMonth.from(r.getLastGeneratedDate()).equals(currentYm);
+        boolean overdue = r.isActive() && !clearedThisMonth && r.getNextPaymentDate().isBefore(today);
+        boolean dueToday = r.isActive() && !clearedThisMonth && r.getNextPaymentDate().isEqual(today);
+        LocalDate nextClearAvailableDate = clearedThisMonth ? currentYm.plusMonths(1).atDay(1) : null;
         return new RecurringExpenseDto(
                 r.getId(),
                 r.getDescription(),
@@ -230,7 +293,10 @@ public class RecurringExpenseService {
                 r.getNextPaymentDate(),
                 r.getLastGeneratedDate(),
                 r.isActive(),
-                overdue
+                overdue,
+                dueToday,
+                clearedThisMonth,
+                nextClearAvailableDate
         );
     }
 }

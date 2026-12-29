@@ -59,7 +59,7 @@ export default function TransactionsPage() {
   const [catType, setCatType] = useState('EXPENSE');
 
   useEffect(() => {
-    document.title = 'Transactions — Spendee';
+    document.title = 'Transactions — FinBuddy';
   }, []);
 
   useEffect(() => {

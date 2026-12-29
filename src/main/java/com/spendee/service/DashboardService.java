@@ -26,6 +26,7 @@ public class DashboardService {
     private final TransactionService transactionService;
     private final RecurringExpenseService recurringExpenseService;
     private final SavingsGoalService savingsGoalService;
+    private final MonthlySavingsService monthlySavingsService;
     private final ValidationService validationService;
 
     public DashboardService(
@@ -37,6 +38,7 @@ public class DashboardService {
             TransactionService transactionService,
             RecurringExpenseService recurringExpenseService,
             SavingsGoalService savingsGoalService,
+            MonthlySavingsService monthlySavingsService,
             ValidationService validationService) {
         this.expenseRepository = expenseRepository;
         this.transactionRepository = transactionRepository;
@@ -46,12 +48,15 @@ public class DashboardService {
         this.transactionService = transactionService;
         this.recurringExpenseService = recurringExpenseService;
         this.savingsGoalService = savingsGoalService;
+        this.monthlySavingsService = monthlySavingsService;
         this.validationService = validationService;
     }
 
     @Transactional
     public DashboardViewModel buildDashboard(User user) {
         legacyExpenseSyncService.syncForUser(user);
+        recurringExpenseService.processDueForUser(user);
+        monthlySavingsService.processPendingMonthClosures(user);
 
         YearMonth currentYm = YearMonth.now();
         String monthPrefix = currentYm.toString();
@@ -62,6 +67,8 @@ public class DashboardService {
         BudgetSummaryResponse budgetSummary = budgetAndDailyLimitService.getBudgetSummary(user, monthPrefix);
         RecurringExpenseDto.RecurringSummaryResponse recurringSummary = recurringExpenseService.getSummary(user);
         List<SavingsGoalDto> goals = savingsGoalService.getGoals(user);
+        MonthlySavingsDto.SavingsSummaryResponse savingsSummary = monthlySavingsService.getSummary(user);
+        MonthlySavingsDto.MonthlyDeductionBreakdown breakdown = savingsSummary.currentMonth();
 
         List<String> labels = new ArrayList<>();
         List<Double> amounts = new ArrayList<>();
@@ -79,17 +86,21 @@ public class DashboardService {
             }
         }
 
-        double monthSpent = analytics.monthSpent().doubleValue();
-        double incomeVal = analytics.monthIncome().doubleValue();
+        double monthSpent = breakdown.totalDeductions().doubleValue();
+        double incomeVal = breakdown.income().doubleValue();
         Double savingsPct = incomeVal > 0 ? analytics.savingsPct().doubleValue() : null;
-        Double monthlySavingsAmount = incomeVal > 0 ? analytics.monthSavings().doubleValue() : null;
+        Double monthlySavingsAmount = incomeVal > 0 ? breakdown.rolloverEligible().doubleValue() : null;
 
         BigDecimal allLoggedIncome = transactionRepository.sumAllAmountByUserAndType(user.getId(), TransactionType.INCOME)
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal totalIncome = allLoggedIncome.compareTo(BigDecimal.ZERO) > 0
                 ? allLoggedIncome
-                : analytics.monthIncome();
-        BigDecimal totalExpenses = transactionRepository.sumAllAmountByUserAndType(user.getId(), TransactionType.EXPENSE)
+                : breakdown.income();
+        BigDecimal allLoggedExpenses = transactionRepository.sumAllAmountByUserAndType(user.getId(), TransactionType.EXPENSE)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal allContributions = monthlySavingsService.sumAllSavingsContributions(user.getId());
+        BigDecimal allSplits = monthlySavingsService.sumAllSplitExpenses(user.getId());
+        BigDecimal totalExpenses = allLoggedExpenses.add(allContributions).add(allSplits)
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal currentBalance = totalIncome.subtract(totalExpenses).setScale(2, RoundingMode.HALF_UP);
 
@@ -121,7 +132,10 @@ public class DashboardService {
                 upcomingRecurring,
                 topGoals,
                 analytics.monthlyTrend(),
-                analytics.categoryBreakdown()
+                analytics.categoryBreakdown(),
+                savingsSummary.totalSavings(),
+                breakdown,
+                savingsSummary.history().stream().limit(6).toList()
         );
     }
 }

@@ -9,7 +9,7 @@ export default function SettingsPage() {
   const user = authUser || {};
 
   useEffect(() => {
-    document.title = 'User Profile Details';
+    document.title = 'User Profile Details — FinBuddy';
   }, []);
 
   const display = (val) => (val !== null && val !== undefined && val !== '' ? val : 'Not set');
@@ -28,53 +28,53 @@ export default function SettingsPage() {
             <h2>User Profile</h2>
             <span className="date-badge">Your account details</span>
           </header>
-          <div className="profile-grid">
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Full Name</div>
-              <div className="profile-grid__value" id="fullName">{display(user.fullName)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Date of Birth</div>
-              <div className="profile-grid__value" id="dob">{display(user.dob)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Email Address</div>
-              <div className="profile-grid__value" id="email">{display(user.email)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Phone Number</div>
-              <div className="profile-grid__value" id="phone">{display(user.phone)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Occupation</div>
-              <div className="profile-grid__value" id="occupation">{display(user.occupation)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Monthly Income</div>
-              <div className="profile-grid__value" id="income">{display(user.income)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Monthly Expenses</div>
-              <div className="profile-grid__value" id="expenses">{display(user.monthlyExpenses)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Savings Goal</div>
-              <div className="profile-grid__value" id="savingsGoal">{display(user.savingsGoal)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Preferred Currency</div>
-              <div className="profile-grid__value" id="currency">{display(user.currency)}</div>
-            </div>
-            <div className="profile-grid__item">
-              <div className="profile-grid__label">Financial Goal</div>
-              <div className="profile-grid__value" id="financialGoal">{display(user.financialGoal)}</div>
-            </div>
-          </div>
-          <div className="text-center">
-            <Link className="btn btn-primary btn-edit" to="/edit_details">
-              Edit Details
-            </Link>
-          </div>
+          <table className="details-table">
+            <tbody>
+              <tr>
+                <td>Full Name</td>
+                <td id="fullName">{display(user.fullName)}</td>
+              </tr>
+              <tr>
+                <td>Date of Birth</td>
+                <td id="dob">{display(user.dob)}</td>
+              </tr>
+              <tr>
+                <td>Email Address</td>
+                <td id="email">{display(user.email)}</td>
+              </tr>
+              <tr>
+                <td>Phone Number</td>
+                <td id="phone">{display(user.phone)}</td>
+              </tr>
+              <tr>
+                <td>Occupation</td>
+                <td id="occupation">{display(user.occupation)}</td>
+              </tr>
+              <tr>
+                <td>Monthly Income</td>
+                <td id="income">{display(user.income)}</td>
+              </tr>
+              <tr>
+                <td>Monthly Expenses</td>
+                <td id="expenses">{display(user.monthlyExpenses)}</td>
+              </tr>
+              <tr>
+                <td>Savings Goal</td>
+                <td id="savingsGoal">{display(user.savingsGoal)}</td>
+              </tr>
+              <tr>
+                <td>Preferred Currency</td>
+                <td id="currency">{display(user.currency)}</td>
+              </tr>
+              <tr>
+                <td>Financial Goal</td>
+                <td id="financialGoal">{display(user.financialGoal)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <Link className="btn btn-primary btn-edit" to="/edit_details">
+            Edit Details
+          </Link>
         </div>
       </main>
     </>

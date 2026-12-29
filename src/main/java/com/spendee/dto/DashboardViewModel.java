@@ -20,6 +20,9 @@ public record DashboardViewModel(
         List<RecurringExpenseDto> upcomingRecurring,
         List<SavingsGoalDto> savingsGoals,
         List<AnalyticsResponse.MonthlyTrendItem> monthlyTrend,
-        List<AnalyticsResponse.CategoryBreakdownItem> categoryBreakdown
+        List<AnalyticsResponse.CategoryBreakdownItem> categoryBreakdown,
+        BigDecimal totalSavings,
+        MonthlySavingsDto.MonthlyDeductionBreakdown monthlyBreakdown,
+        List<MonthlySavingsDto.MonthlySavingsClosureDto> savingsHistory
 ) {
 }

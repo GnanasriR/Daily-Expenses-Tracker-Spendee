@@ -34,7 +34,7 @@ export default function HomePage() {
   const todayLabel = formatLongDate();
 
   useEffect(() => {
-    document.title = 'Daily Expenses Tracker';
+    document.title = 'Daily Expenses Tracker — FinBuddy';
     AOS.init({ duration: 600, once: true, offset: 40 });
   }, []);
 
@@ -196,9 +196,7 @@ export default function HomePage() {
             </span>
           </header>
 
-          <div className="row g-4 align-items-start">
-            <div className="col-12 col-lg-5">
-              <div className="stat-card" aria-label="Today's total spending">
+          <div className="stat-card" aria-label="Today's total spending">
             <div>
               <p className="stat-card__label">Today&apos;s spendings</p>
               <p className="stat-card__value">
@@ -348,27 +346,14 @@ export default function HomePage() {
                 </div>
               </div>
             )}
-              </form>
+          </form>
 
-              <div className="d-flex gap-2 flex-wrap mt-3">
-                <Link to="/dashboard" className="btn btn-secondary btn-sm">
-                  View Dashboard
-                </Link>
-                {isAuthenticated && (
-                  <Link to="/transactions" className="btn btn-secondary btn-sm">
-                    All Transactions
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <div className="col-12 col-lg-7">
-              <div
-                className="expense-list mt-0"
-                id="expense-list"
-                aria-live="polite"
-                aria-label="List of expenses"
-              >
+          <div
+            className="expense-list mt-4"
+            id="expense-list"
+            aria-live="polite"
+            aria-label="List of expenses"
+          >
             {expenses.length > 0 ? (
               <ul className="list-group list-group-flush">
                 {expenses.map((expense, index) => (
@@ -412,23 +397,32 @@ export default function HomePage() {
             )}
           </div>
 
-              <div className="total-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-                {isAuthenticated && (
-                  <Link
-                    to="/transactions"
-                    className="small fw-bold text-decoration-none"
-                    style={{ color: 'var(--color-primary)' }}
-                  >
-                    Full transaction history &rarr;
-                  </Link>
-                )}
-                <span>
-                  All-time total: <span>{currencySymbol}</span>{' '}
-                  <span id="total-amount">{formatDecimal(totalAmount)}</span>
-                </span>
-              </div>
-            </div>
+          <div className="total-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            {isAuthenticated && (
+              <Link
+                to="/transactions"
+                className="small fw-bold text-decoration-none"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                Full transaction history &rarr;
+              </Link>
+            )}
+            <span>
+              All-time total: <span>{currencySymbol}</span>{' '}
+              <span id="total-amount">{formatDecimal(totalAmount)}</span>
+            </span>
           </div>
+        </div>
+
+        <div className="page-actions d-flex justify-content-center gap-2 flex-wrap">
+          <Link to="/dashboard" className="btn btn-secondary">
+            View Dashboard
+          </Link>
+          {isAuthenticated && (
+            <Link to="/transactions" className="btn btn-secondary">
+              All Transactions
+            </Link>
+          )}
         </div>
       </div>
 

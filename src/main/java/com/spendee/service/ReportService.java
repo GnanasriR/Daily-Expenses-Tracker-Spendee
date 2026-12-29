@@ -8,8 +8,14 @@ import com.lowagie.text.pdf.PdfWriter;
 import com.spendee.dto.AnalyticsResponse;
 import com.spendee.dto.MonthlyReportResponse;
 import com.spendee.dto.TransactionDto;
+import com.spendee.model.ExpenseSplit;
+import com.spendee.model.PaymentMethod;
+import com.spendee.model.SavingsContribution;
 import com.spendee.model.Transaction;
+import com.spendee.model.TransactionType;
 import com.spendee.model.User;
+import com.spendee.repository.ExpenseSplitRepository;
+import com.spendee.repository.SavingsContributionRepository;
 import com.spendee.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -32,6 +40,8 @@ public class ReportService {
     private final AnalyticsService analyticsService;
     private final TransactionService transactionService;
     private final TransactionRepository transactionRepository;
+    private final SavingsContributionRepository contributionRepository;
+    private final ExpenseSplitRepository splitRepository;
     private final LegacyExpenseSyncService legacyExpenseSyncService;
     private final BudgetAndDailyLimitService budgetAndDailyLimitService;
 
@@ -39,11 +49,15 @@ public class ReportService {
             AnalyticsService analyticsService,
             TransactionService transactionService,
             TransactionRepository transactionRepository,
+            SavingsContributionRepository contributionRepository,
+            ExpenseSplitRepository splitRepository,
             LegacyExpenseSyncService legacyExpenseSyncService,
             BudgetAndDailyLimitService budgetAndDailyLimitService) {
         this.analyticsService = analyticsService;
         this.transactionService = transactionService;
         this.transactionRepository = transactionRepository;
+        this.contributionRepository = contributionRepository;
+        this.splitRepository = splitRepository;
         this.legacyExpenseSyncService = legacyExpenseSyncService;
         this.budgetAndDailyLimitService = budgetAndDailyLimitService;
     }
@@ -55,11 +69,51 @@ public class ReportService {
         LocalDate start = ym.atDay(1);
         LocalDate end = ym.atEndOfMonth();
 
-        List<TransactionDto> transactions = transactionRepository
+        List<TransactionDto> transactions = new ArrayList<>();
+        transactionRepository
                 .findByUserIdAndTransactionDateBetweenOrderByTransactionDateDescIdDesc(user.getId(), start, end)
                 .stream()
                 .map(transactionService::toDto)
-                .toList();
+                .forEach(transactions::add);
+
+        for (SavingsContribution c : contributionRepository
+                .findByUserIdAndContributionDateBetweenWithGoal(user.getId(), start, end)) {
+            String desc = "Goal: " + c.getSavingsGoal().getTitle()
+                    + (c.getNote() != null && !c.getNote().isBlank() ? " (" + c.getNote() + ")" : "");
+            transactions.add(new TransactionDto(
+                    -100_000L - c.getId(),
+                    TransactionType.EXPENSE,
+                    desc,
+                    c.getAmount(),
+                    null,
+                    "Savings Goal",
+                    "#198754",
+                    PaymentMethod.BANK_TRANSFER,
+                    "Goal Contribution",
+                    c.getContributionDate(),
+                    false
+            ));
+        }
+
+        for (ExpenseSplit es : splitRepository.findUserSplitsBetweenWithExpense(user.getId(), start, end)) {
+            String desc = "Split (" + es.getGroupExpense().getGroup().getName() + "): "
+                    + es.getGroupExpense().getDescription();
+            transactions.add(new TransactionDto(
+                    -200_000L - es.getId(),
+                    TransactionType.EXPENSE,
+                    desc,
+                    es.getShareAmount(),
+                    null,
+                    "Split Expense",
+                    "#145374",
+                    PaymentMethod.UPI,
+                    "Group Split",
+                    es.getGroupExpense().getExpenseDate(),
+                    false
+            ));
+        }
+
+        transactions.sort(Comparator.comparing(TransactionDto::transactionDate).reversed());
 
         return new MonthlyReportResponse(
                 analytics.month(),
@@ -83,9 +137,14 @@ public class ReportService {
         legacyExpenseSyncService.syncForUser(user);
         String month = budgetAndDailyLimitService.resolveMonth(monthParam);
         YearMonth ym = YearMonth.parse(month);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
+
         List<Transaction> transactions = transactionRepository
-                .findByUserIdAndTransactionDateBetweenOrderByTransactionDateDescIdDesc(
-                        user.getId(), ym.atDay(1), ym.atEndOfMonth());
+                .findByUserIdAndTransactionDateBetweenOrderByTransactionDateDescIdDesc(user.getId(), start, end);
+        List<SavingsContribution> contributions = contributionRepository
+                .findByUserIdAndContributionDateBetweenWithGoal(user.getId(), start, end);
+        List<ExpenseSplit> splits = splitRepository.findUserSplitsBetweenWithExpense(user.getId(), start, end);
 
         StringBuilder sb = new StringBuilder();
         sb.append("Date,Type,Description,Category,Payment Method,Amount,Recurring\n");
@@ -97,6 +156,30 @@ public class ReportService {
               .append(csvEscape(tx.getPaymentMethod().getDisplayName())).append(',')
               .append(tx.getAmount().toPlainString()).append(',')
               .append(tx.getRecurringExpense() != null ? "Yes" : "No")
+              .append('\n');
+        }
+        for (SavingsContribution c : contributions) {
+            String desc = "Goal: " + c.getSavingsGoal().getTitle()
+                    + (c.getNote() != null && !c.getNote().isBlank() ? " (" + c.getNote() + ")" : "");
+            sb.append(c.getContributionDate()).append(',')
+              .append("SAVINGS_CONTRIBUTION").append(',')
+              .append(csvEscape(desc)).append(',')
+              .append("Savings Goal").append(',')
+              .append("Goal Contribution").append(',')
+              .append(c.getAmount().toPlainString()).append(',')
+              .append("No")
+              .append('\n');
+        }
+        for (ExpenseSplit es : splits) {
+            String desc = "Split (" + es.getGroupExpense().getGroup().getName() + "): "
+                    + es.getGroupExpense().getDescription();
+            sb.append(es.getGroupExpense().getExpenseDate()).append(',')
+              .append("SPLIT_EXPENSE").append(',')
+              .append(csvEscape(desc)).append(',')
+              .append("Split Expense").append(',')
+              .append("Group Split").append(',')
+              .append(es.getShareAmount().toPlainString()).append(',')
+              .append("No")
               .append('\n');
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
@@ -123,7 +206,7 @@ public class ReportService {
             Font tdFont = FontFactory.getFont(FontFactory.HELVETICA, 9, navy);
             Font tdBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, navy);
 
-            Paragraph title = new Paragraph("Spendee Monthly Financial Report", titleFont);
+            Paragraph title = new Paragraph("FinBuddy Monthly Financial Report", titleFont);
             doc.add(title);
             Paragraph subtitle = new Paragraph(
                     report.monthLabel() + "  |  Account: " + user.getUsername(), subFont);

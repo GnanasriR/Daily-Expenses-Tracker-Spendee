@@ -13,7 +13,7 @@ export default function ReportsPage() {
   const [report, setReport] = useState(null);
 
   useEffect(() => {
-    document.title = 'Financial Reports — Spendee';
+    document.title = 'Financial Reports — FinBuddy';
   }, []);
 
   const loadReport = useCallback(

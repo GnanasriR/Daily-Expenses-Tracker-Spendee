@@ -5,6 +5,8 @@ import com.spendee.dto.AnalyticsResponse.*;
 import com.spendee.model.PaymentMethod;
 import com.spendee.model.TransactionType;
 import com.spendee.model.User;
+import com.spendee.repository.ExpenseSplitRepository;
+import com.spendee.repository.SavingsContributionRepository;
 import com.spendee.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +27,22 @@ public class AnalyticsService {
     private static final DateTimeFormatter DAY_LABEL_FMT = DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH);
 
     private final TransactionRepository transactionRepository;
+    private final SavingsContributionRepository contributionRepository;
+    private final ExpenseSplitRepository splitRepository;
     private final LegacyExpenseSyncService legacyExpenseSyncService;
     private final BudgetAndDailyLimitService budgetAndDailyLimitService;
     private final ValidationService validationService;
 
     public AnalyticsService(
             TransactionRepository transactionRepository,
+            SavingsContributionRepository contributionRepository,
+            ExpenseSplitRepository splitRepository,
             LegacyExpenseSyncService legacyExpenseSyncService,
             BudgetAndDailyLimitService budgetAndDailyLimitService,
             ValidationService validationService) {
         this.transactionRepository = transactionRepository;
+        this.contributionRepository = contributionRepository;
+        this.splitRepository = splitRepository;
         this.legacyExpenseSyncService = legacyExpenseSyncService;
         this.budgetAndDailyLimitService = budgetAndDailyLimitService;
         this.validationService = validationService;
@@ -50,15 +58,27 @@ public class AnalyticsService {
         LocalDate today = LocalDate.now();
 
         BigDecimal todaySpent = transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType.EXPENSE, today, today).setScale(2, RoundingMode.HALF_UP);
+                user.getId(), TransactionType.EXPENSE, today, today)
+                .add(contributionRepository.sumAmountByUserBetween(user.getId(), today, today))
+                .add(splitRepository.sumUserShareBetween(user.getId(), today, today))
+                .setScale(2, RoundingMode.HALF_UP);
 
         LocalDate weekStart = today.with(DayOfWeek.MONDAY);
         LocalDate weekEnd = weekStart.plusDays(6);
         BigDecimal weekSpent = transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType.EXPENSE, weekStart, weekEnd).setScale(2, RoundingMode.HALF_UP);
+                user.getId(), TransactionType.EXPENSE, weekStart, weekEnd)
+                .add(contributionRepository.sumAmountByUserBetween(user.getId(), weekStart, weekEnd))
+                .add(splitRepository.sumUserShareBetween(user.getId(), weekStart, weekEnd))
+                .setScale(2, RoundingMode.HALF_UP);
 
-        BigDecimal monthSpent = transactionRepository.sumAmountByUserAndTypeBetween(
+        BigDecimal monthTxSpent = transactionRepository.sumAmountByUserAndTypeBetween(
                 user.getId(), TransactionType.EXPENSE, start, end).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal monthContributions = contributionRepository.sumAmountByUserBetween(
+                user.getId(), start, end).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal monthSplits = splitRepository.sumUserShareBetween(
+                user.getId(), start, end).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal monthSpent = monthTxSpent.add(monthContributions).add(monthSplits)
+                .setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal loggedIncome = transactionRepository.sumAmountByUserAndTypeBetween(
                 user.getId(), TransactionType.INCOME, start, end).setScale(2, RoundingMode.HALF_UP);
@@ -84,7 +104,7 @@ public class AnalyticsService {
                 ? monthSpent.divide(BigDecimal.valueOf(daysElapsed), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
-        List<CategoryBreakdownItem> categoryBreakdown = buildCategoryBreakdown(user.getId(), start, end, monthSpent);
+        List<CategoryBreakdownItem> categoryBreakdown = buildCategoryBreakdown(user.getId(), start, end, monthTxSpent);
         String highestCat = categoryBreakdown.isEmpty() ? "None" : categoryBreakdown.get(0).categoryName();
         BigDecimal highestCatAmt = categoryBreakdown.isEmpty()
                 ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
@@ -118,6 +138,8 @@ public class AnalyticsService {
         YearMonth prevYm = ym.minusMonths(1);
         BigDecimal previousMonthSpent = transactionRepository.sumAmountByUserAndTypeBetween(
                 user.getId(), TransactionType.EXPENSE, prevYm.atDay(1), prevYm.atEndOfMonth())
+                .add(contributionRepository.sumAmountByUserBetween(user.getId(), prevYm.atDay(1), prevYm.atEndOfMonth()))
+                .add(splitRepository.sumUserShareBetween(user.getId(), prevYm.atDay(1), prevYm.atEndOfMonth()))
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal monthChangeAmount = monthSpent.subtract(previousMonthSpent).setScale(2, RoundingMode.HALF_UP);
         BigDecimal monthChangePct;

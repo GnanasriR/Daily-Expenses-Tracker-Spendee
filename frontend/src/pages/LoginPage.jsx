@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import FlashAlert from '../components/FlashAlert';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { clearCsrfToken, fetchCsrfToken, postForm } from '../lib/api';
 
@@ -13,7 +14,7 @@ export default function LoginPage() {
   const { isAuthenticated, refreshAuth, flash, setFlash, clearFlash } = useAuth();
 
   useEffect(() => {
-    document.title = 'Login — Spendee';
+    document.title = 'Login — FinBuddy';
   }, []);
 
   useEffect(() => {
@@ -88,7 +89,10 @@ export default function LoginPage() {
         style={{ maxWidth: '336px' }}
       />
 
-      <p className="brand-title">Welcome to Spendee</p>
+      <p className="brand-title d-inline-flex align-items-center justify-content-center gap-2">
+        <BrandLogo size={38} />
+        <span>Welcome to FinBuddy</span>
+      </p>
       <div className="container fade-in hover-lift" role="main">
         <h2>Login</h2>
         <form onSubmit={handleSubmit} aria-label="Login form">
