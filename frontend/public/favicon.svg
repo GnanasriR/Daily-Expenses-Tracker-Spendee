@@ -1,4 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#145374"/>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="34" font-weight="800">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FinBuddy logo">
+  <defs>
+    <linearGradient id="fbBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10375c"/>
+      <stop offset="55%" stop-color="#145374"/>
+      <stop offset="100%" stop-color="#1e7a99"/>
+    </linearGradient>
+    <linearGradient id="fbAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a3d2ca"/>
+      <stop offset="100%" stop-color="#e8f4f2"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fbBg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="url(#fbAccent)" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Subtle upward growth arc -->
+  <path d="M12 49 Q32 41 52 17" fill="none" stroke="#a3d2ca" stroke-opacity="0.22" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Stylish FB monogram -->
+  <text x="31" y="36" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif" font-size="27" font-weight="800" letter-spacing="-1.5">FB</text>
+  <!-- Mint accent dot -->
+  <circle cx="51" cy="14" r="3.5" fill="url(#fbAccent)"/>
 </svg>

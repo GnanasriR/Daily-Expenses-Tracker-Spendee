@@ -6,7 +6,7 @@ set "BACKEND_PORT=9090"
 set "FRONTEND_PORT=5174"
 
 echo ============================================
-echo   Starting Spendee (MySQL + Java + React)
+echo   Starting FinBuddy (MySQL + Java + React)
 echo ============================================
 echo.
 
@@ -80,7 +80,7 @@ if %ERRORLEVEL% EQU 0 (
     echo [OK] Backend is already listening on port %BACKEND_PORT%.
 ) else (
     echo [..] Starting Spring Boot backend on http://localhost:%BACKEND_PORT% ...
-    start "Spendee Backend (%BACKEND_PORT%)" cmd /k java -jar "target\spendee-1.0.0.jar" --server.port=%BACKEND_PORT%
+    start "FinBuddy Backend (%BACKEND_PORT%)" cmd /k java -jar "target\spendee-1.0.0.jar" --server.port=%BACKEND_PORT%
 )
 
 REM 7. Start React (Vite) dev server on port %FRONTEND_PORT% if not already listening
@@ -89,7 +89,7 @@ if %ERRORLEVEL% EQU 0 (
     echo [OK] React frontend is already listening on port %FRONTEND_PORT%.
 ) else (
     echo [..] Starting React frontend on http://localhost:%FRONTEND_PORT% ...
-    start "Spendee React (%FRONTEND_PORT%)" cmd /k npm.cmd --prefix frontend run dev
+    start "FinBuddy React (%FRONTEND_PORT%)" cmd /k npm.cmd --prefix frontend run dev
 )
 
 REM 8. Wait until both servers respond, then open the React app in browser
@@ -99,7 +99,7 @@ powershell -NoProfile -Command "for ($i=0; $i -lt 40; $i++) { $b=$false; $f=$fal
 
 echo.
 echo ============================================
-echo   Spendee is ready!
+echo   FinBuddy is ready!
 echo   React App : http://localhost:%FRONTEND_PORT%
 echo   Backend   : http://localhost:%BACKEND_PORT%
 echo ============================================

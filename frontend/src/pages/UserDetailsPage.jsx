@@ -24,7 +24,7 @@ export default function UserDetailsPage() {
   const { flash, setFlash, clearFlash, refreshAuth } = useAuth();
 
   useEffect(() => {
-    document.title = 'User Details Form';
+    document.title = 'User Details Form — FinBuddy';
   }, []);
 
   const update = (field) => (e) => {

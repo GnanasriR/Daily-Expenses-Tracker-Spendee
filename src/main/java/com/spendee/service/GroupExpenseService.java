@@ -23,6 +23,7 @@ public class GroupExpenseService {
     private final GroupExpenseRepository groupExpenseRepository;
     private final ExpenseSplitRepository splitRepository;
     private final SettlementRepository settlementRepository;
+    private final BudgetAndDailyLimitService budgetAndDailyLimitService;
     private final ValidationService validationService;
 
     public GroupExpenseService(
@@ -31,12 +32,14 @@ public class GroupExpenseService {
             GroupExpenseRepository groupExpenseRepository,
             ExpenseSplitRepository splitRepository,
             SettlementRepository settlementRepository,
+            BudgetAndDailyLimitService budgetAndDailyLimitService,
             ValidationService validationService) {
         this.groupRepository = groupRepository;
         this.memberRepository = memberRepository;
         this.groupExpenseRepository = groupExpenseRepository;
         this.splitRepository = splitRepository;
         this.settlementRepository = settlementRepository;
+        this.budgetAndDailyLimitService = budgetAndDailyLimitService;
         this.validationService = validationService;
     }
 
@@ -225,6 +228,7 @@ public class GroupExpenseService {
             splitRepository.save(split);
         }
 
+        budgetAndDailyLimitService.evaluateAlertsAfterExpense(user, savedExpense.getExpenseDate());
         return buildDetail(group, user);
     }
 

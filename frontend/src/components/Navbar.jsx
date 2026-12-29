@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { clearCsrfToken, fetchCsrfToken, postForm } from '../lib/api';
 import NotificationsModal from './NotificationsModal';
+import BrandLogo from './BrandLogo';
 
 export default function Navbar() {
   const { pathname } = useLocation();
@@ -30,8 +31,9 @@ export default function Navbar() {
   return (
     <nav className="navbar navbar-expand-lg navbar-theme" aria-label="Main navigation">
       <div className="container-fluid">
-        <Link className="navbar-brand" to="/index">
-          SPENDEE
+        <Link className="navbar-brand d-inline-flex align-items-center gap-2" to="/index">
+          <BrandLogo size={28} />
+          <span>FinBuddy</span>
         </Link>
         <button
           className="navbar-toggler"

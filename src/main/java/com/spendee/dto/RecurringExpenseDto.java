@@ -20,7 +20,10 @@ public record RecurringExpenseDto(
         LocalDate nextPaymentDate,
         LocalDate lastGeneratedDate,
         boolean active,
-        boolean overdue
+        boolean overdue,
+        boolean dueToday,
+        boolean clearedThisMonth,
+        LocalDate nextClearAvailableDate
 ) {
     public record RecurringSummaryResponse(
             List<RecurringExpenseDto> all,

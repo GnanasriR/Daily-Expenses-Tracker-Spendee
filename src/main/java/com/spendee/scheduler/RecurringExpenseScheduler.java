@@ -18,13 +18,14 @@ public class RecurringExpenseScheduler {
     }
 
     /**
-     * Runs daily at 00:05 server time to generate due recurring transactions idempotently.
+     * Runs daily at 00:05 server time to notify users of overdue uncleared recurring payments.
+     * Recurring payments are never auto-deducted until explicitly marked cleared.
      */
     @Scheduled(cron = "0 5 0 * * *")
     public void runDailyRecurringJob() {
-        int count = recurringExpenseService.processDueRecurringExpenses();
+        int count = recurringExpenseService.notifyOverdueRecurringExpenses();
         if (count > 0) {
-            log.info("Generated {} due recurring expense transaction(s).", count);
+            log.info("Sent overdue reminders for {} uncleared recurring expense(s).", count);
         }
     }
 }

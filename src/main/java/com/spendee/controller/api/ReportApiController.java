@@ -42,7 +42,7 @@ public class ReportApiController {
         String resolvedMonth = budgetAndDailyLimitService.resolveMonth(month);
         byte[] csv = reportService.exportTransactionsCsv(user, resolvedMonth);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"spendee-transactions-" + resolvedMonth + ".csv\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"finbuddy-transactions-" + resolvedMonth + ".csv\"")
                 .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
                 .body(csv);
     }
@@ -53,7 +53,7 @@ public class ReportApiController {
         String resolvedMonth = budgetAndDailyLimitService.resolveMonth(month);
         byte[] pdf = reportService.exportMonthlyPdf(user, resolvedMonth);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"spendee-report-" + resolvedMonth + ".pdf\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"finbuddy-report-" + resolvedMonth + ".pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
     }

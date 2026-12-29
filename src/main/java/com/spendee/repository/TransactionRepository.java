@@ -70,6 +70,25 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
             @Param("start") LocalDate start,
             @Param("end") LocalDate end);
 
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
+           "WHERE t.user.id = :userId AND t.type = 'EXPENSE' AND t.recurringExpense IS NULL " +
+           "AND t.transactionDate BETWEEN :start AND :end")
+    BigDecimal sumRegularExpenseBetween(
+            @Param("userId") Integer userId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t " +
+           "WHERE t.user.id = :userId AND t.type = 'EXPENSE' AND t.recurringExpense IS NOT NULL " +
+           "AND t.transactionDate BETWEEN :start AND :end")
+    BigDecimal sumRecurringExpenseBetween(
+            @Param("userId") Integer userId,
+            @Param("start") LocalDate start,
+            @Param("end") LocalDate end);
+
+    @Query("SELECT MIN(t.transactionDate) FROM Transaction t WHERE t.user.id = :userId")
+    LocalDate findEarliestTransactionDate(@Param("userId") Integer userId);
+
     @Query("SELECT t.transactionDate, COALESCE(SUM(t.amount), 0) " +
            "FROM Transaction t " +
            "WHERE t.user.id = :userId AND t.type = 'EXPENSE' AND t.transactionDate BETWEEN :start AND :end " +

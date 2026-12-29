@@ -9,5 +9,6 @@ public enum NotificationType {
     RECURRING_GENERATED,
     RECURRING_OVERDUE,
     GOAL_COMPLETED,
+    MONTHLY_SAVINGS_ROLLOVER,
     INFO
 }

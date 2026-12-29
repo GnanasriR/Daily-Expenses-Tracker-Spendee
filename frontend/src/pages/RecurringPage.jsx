@@ -6,26 +6,52 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiFetch, formatMoney, todayIso } from '../lib/api';
 
-function MiniCard({ item, sym, isOverdue }) {
+function MiniCard({ item, sym, isOverdue, onMarkCleared }) {
   return (
     <div className="col-12 col-md-4">
-      <div className={`budget-card ${isOverdue ? 'is-exceeded' : ''} h-100`}>
-        <div className="d-flex justify-content-between align-items-start mb-1">
-          <strong style={{ color: 'var(--color-navy)' }}>
-            {item.description}
-          </strong>
-          <span
-            className={`badge ${isOverdue ? 'bg-danger' : 'badge-soft-primary'}`}
-          >
-            {item.frequency}
-          </span>
+      <div className={`budget-card ${isOverdue ? 'is-exceeded' : ''} h-100 d-flex flex-column justify-content-between`}>
+        <div>
+          <div className="d-flex justify-content-between align-items-start mb-1">
+            <strong style={{ color: 'var(--color-navy)' }}>
+              {item.description}
+            </strong>
+            <span
+              className={`badge ${
+                isOverdue
+                  ? 'bg-danger'
+                  : item.dueToday
+                  ? 'bg-warning text-dark'
+                  : 'badge-soft-primary'
+              }`}
+            >
+              {isOverdue ? 'Overdue' : item.dueToday ? 'Due Today' : item.frequency}
+            </span>
+          </div>
+          <div className="fs-5 fw-bold" style={{ color: 'var(--color-primary)' }}>
+            {formatMoney(item.amount, sym)}
+          </div>
+          <div className="small text-muted mt-1">
+            Due: <strong>{item.nextPaymentDate}</strong> &middot;{' '}
+            {item.paymentMethodLabel}
+          </div>
         </div>
-        <div className="fs-5 fw-bold" style={{ color: 'var(--color-primary)' }}>
-          {formatMoney(item.amount, sym)}
-        </div>
-        <div className="small text-muted mt-1">
-          Due: <strong>{item.nextPaymentDate}</strong> &middot;{' '}
-          {item.paymentMethodLabel}
+        <div className="mt-2 pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+          {item.clearedThisMonth ? (
+            <span className="small text-success fw-semibold">
+              Cleared &middot; Available {item.nextClearAvailableDate || '1st of next month'}
+            </span>
+          ) : (
+            <>
+              <span className="small text-muted">Not yet cleared</span>
+              <button
+                type="button"
+                className="btn btn-sm btn-success"
+                onClick={() => onMarkCleared(item)}
+              >
+                Mark Cleared
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -52,7 +78,7 @@ export default function RecurringPage() {
   });
 
   useEffect(() => {
-    document.title = 'Recurring Expenses — Spendee';
+    document.title = 'Recurring Expenses — FinBuddy';
   }, []);
 
   const loadCategories = useCallback(async () => {
@@ -112,13 +138,13 @@ export default function RecurringPage() {
     setModalOpen(true);
   };
 
-  const handleProcessDue = async () => {
+  const handleMarkCleared = async (item) => {
     try {
-      const res = await apiFetch('/api/recurring/process-due', {
+      await apiFetch(`/api/recurring/${item.id}/mark-cleared`, {
         method: 'POST',
       });
       showToast(
-        `Processed due schedules (${res.generatedCount} transaction(s) generated).`,
+        `'${item.description}' marked cleared and deducted from monthly income!`,
         'success'
       );
       await loadRecurring();
@@ -189,7 +215,9 @@ export default function RecurringPage() {
 
           <header className="page-header">
             <h2>Recurring Expenses</h2>
-            <span className="date-badge">Automated scheduled payments</span>
+            <span className="date-badge">
+              Deducted only when marked cleared &middot; Unpaid moves to Overdue
+            </span>
           </header>
 
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -200,14 +228,6 @@ export default function RecurringPage() {
               </span>
             </div>
             <div className="d-flex flex-wrap gap-2">
-              <button
-                type="button"
-                id="process-due-btn"
-                className="btn btn-secondary btn-compact"
-                onClick={handleProcessDue}
-              >
-                Process Due Now
-              </button>
               <button
                 type="button"
                 id="open-rec-modal-btn"
@@ -225,7 +245,13 @@ export default function RecurringPage() {
               <h3 className="section-title text-danger">Overdue Payments</h3>
               <div id="overdue-list" className="row g-3">
                 {overdue.map((item) => (
-                  <MiniCard key={item.id} item={item} sym={sym} isOverdue />
+                  <MiniCard
+                    key={item.id}
+                    item={item}
+                    sym={sym}
+                    isOverdue
+                    onMarkCleared={handleMarkCleared}
+                  />
                 ))}
               </div>
             </div>
@@ -242,6 +268,7 @@ export default function RecurringPage() {
                     item={item}
                     sym={sym}
                     isOverdue={false}
+                    onMarkCleared={handleMarkCleared}
                   />
                 ))
               ) : (
@@ -305,14 +332,38 @@ export default function RecurringPage() {
                             <span className="badge bg-secondary">Paused</span>
                           ) : r.overdue ? (
                             <span className="badge bg-danger">Overdue</span>
+                          ) : r.dueToday ? (
+                            <span className="badge bg-warning text-dark">
+                              Due Today
+                            </span>
+                          ) : r.clearedThisMonth ? (
+                            <span className="badge bg-success">
+                              Cleared
+                            </span>
                           ) : (
-                            <span className="badge bg-success">Active</span>
+                            <span className="badge badge-soft-primary">
+                              Pending
+                            </span>
                           )}
                         </td>
                         <td className="text-end fw-bold">
                           {formatMoney(r.amount, sym)}
                         </td>
                         <td className="text-end text-nowrap">
+                          {r.active && !r.clearedThisMonth && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-success me-1"
+                              onClick={() => handleMarkCleared(r)}
+                            >
+                              Mark Cleared
+                            </button>
+                          )}
+                          {r.active && r.clearedThisMonth && (
+                            <span className="small text-success me-2">
+                              Next: {r.nextClearAvailableDate}
+                            </span>
+                          )}
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-secondary me-1"

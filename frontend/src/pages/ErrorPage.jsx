@@ -8,7 +8,7 @@ export default function ErrorPage({
   message = '',
 }) {
   useEffect(() => {
-    document.title = 'Page Error — Spendee';
+    document.title = 'Page Error — FinBuddy';
   }, []);
 
   const bodyText =

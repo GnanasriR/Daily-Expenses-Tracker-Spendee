@@ -9,6 +9,8 @@ import com.spendee.exception.ResourceNotFoundException;
 import com.spendee.model.*;
 import com.spendee.repository.BudgetRepository;
 import com.spendee.repository.CategoryRepository;
+import com.spendee.repository.ExpenseSplitRepository;
+import com.spendee.repository.SavingsContributionRepository;
 import com.spendee.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,8 @@ public class BudgetAndDailyLimitService {
     private final BudgetRepository budgetRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final SavingsContributionRepository contributionRepository;
+    private final ExpenseSplitRepository splitRepository;
     private final LegacyExpenseSyncService legacyExpenseSyncService;
     private final NotificationService notificationService;
     private final ValidationService validationService;
@@ -40,15 +44,31 @@ public class BudgetAndDailyLimitService {
             BudgetRepository budgetRepository,
             CategoryRepository categoryRepository,
             TransactionRepository transactionRepository,
+            SavingsContributionRepository contributionRepository,
+            ExpenseSplitRepository splitRepository,
             LegacyExpenseSyncService legacyExpenseSyncService,
             NotificationService notificationService,
             ValidationService validationService) {
         this.budgetRepository = budgetRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.contributionRepository = contributionRepository;
+        this.splitRepository = splitRepository;
         this.legacyExpenseSyncService = legacyExpenseSyncService;
         this.notificationService = notificationService;
         this.validationService = validationService;
+    }
+
+    private BigDecimal sumMonthlyOutflows(Integer userId, LocalDate start, LocalDate end) {
+        BigDecimal txExpense = transactionRepository.sumAmountByUserAndTypeBetween(
+                userId, TransactionType.EXPENSE, start, end);
+        BigDecimal contributions = contributionRepository.sumAmountByUserBetween(userId, start, end);
+        BigDecimal splits = splitRepository.sumUserShareBetween(userId, start, end);
+        return txExpense.add(contributions).add(splits).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal sumDailyOutflows(Integer userId, LocalDate date) {
+        return sumMonthlyOutflows(userId, date, date);
     }
 
     @Transactional
@@ -123,8 +143,7 @@ public class BudgetAndDailyLimitService {
             }
         }
 
-        BigDecimal totalSpent = transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType.EXPENSE, start, end);
+        BigDecimal totalSpent = sumMonthlyOutflows(user.getId(), start, end);
         DailyLimitResponse dailyLimit = calculateDailyLimit(user);
         String currencySymbol = validationService.extractCurrencySymbol(user.getCurrency());
 
@@ -150,10 +169,8 @@ public class BudgetAndDailyLimitService {
         LocalDate end = ym.atEndOfMonth();
 
         String currencySymbol = validationService.extractCurrencySymbol(user.getCurrency());
-        BigDecimal monthSpent = transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType.EXPENSE, start, end).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal todaySpent = transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType.EXPENSE, today, today).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal monthSpent = sumMonthlyOutflows(user.getId(), start, end);
+        BigDecimal todaySpent = sumDailyOutflows(user.getId(), today);
 
         int remainingDays = Math.max(0, today.lengthOfMonth() - today.getDayOfMonth() + 1);
         Optional<Budget> overallOpt = budgetRepository.findByUserIdAndBudgetMonthAndCategoryIsNull(user.getId(), month);
@@ -297,8 +314,7 @@ public class BudgetAndDailyLimitService {
 
         BigDecimal spent;
         if (b.getCategory() == null) {
-            spent = transactionRepository.sumAmountByUserAndTypeBetween(
-                    b.getUser().getId(), TransactionType.EXPENSE, start, end);
+            spent = sumMonthlyOutflows(b.getUser().getId(), start, end);
         } else {
             spent = transactionRepository.sumExpenseByUserAndCategoryBetween(
                     b.getUser().getId(), b.getCategory().getId(), start, end);

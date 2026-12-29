@@ -50,6 +50,7 @@ public class AuthApiController {
         res.put("savingsGoal", user.getSavingsGoal());
         res.put("currency", user.getCurrency());
         res.put("financialGoal", user.getFinancialGoal());
+        res.put("totalSavings", user.getTotalSavings());
         res.put("currencySymbol", validationService.extractCurrencySymbol(user.getCurrency()));
         return res;
     }

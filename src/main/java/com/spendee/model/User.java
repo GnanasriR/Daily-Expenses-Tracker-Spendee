@@ -48,6 +48,9 @@ public class User {
     @Column(name = "financial_goal", length = 80)
     private String financialGoal;
 
+    @Column(name = "total_savings", precision = 15, scale = 2)
+    private java.math.BigDecimal totalSavings = java.math.BigDecimal.ZERO;
+
     @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Expense> expenses = new ArrayList<>();
 
@@ -162,6 +165,14 @@ public class User {
 
     public void setFinancialGoal(String financialGoal) {
         this.financialGoal = financialGoal;
+    }
+
+    public java.math.BigDecimal getTotalSavings() {
+        return totalSavings != null ? totalSavings : java.math.BigDecimal.ZERO;
+    }
+
+    public void setTotalSavings(java.math.BigDecimal totalSavings) {
+        this.totalSavings = totalSavings != null ? totalSavings : java.math.BigDecimal.ZERO;
     }
 
     public List<Expense> getExpenses() {

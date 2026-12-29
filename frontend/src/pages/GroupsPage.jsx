@@ -35,7 +35,7 @@ export default function GroupsPage() {
   });
 
   useEffect(() => {
-    document.title = 'Group Expense Splitting — Spendee';
+    document.title = 'Group Expense Splitting — FinBuddy';
   }, []);
 
   const loadGroupDetail = useCallback(
@@ -184,7 +184,7 @@ export default function GroupsPage() {
         body: JSON.stringify(body),
       });
       setAddExpOpen(false);
-      showToast('Shared expense added!', 'success');
+      showToast('Shared expense added! Your share is deducted from monthly income.', 'success');
       await loadGroups(activeGroupId);
     } catch (err) {
       showToast(err.message, 'danger');
@@ -270,7 +270,7 @@ export default function GroupsPage() {
 
           <div className="row g-3">
             {/* Left: Groups List */}
-            <div className="col-12 col-lg-3 col-xl-2">
+            <div className="col-12 col-lg-4">
               <div className="section-card h-100">
                 <div className="d-flex justify-content-between align-items-center mb-3">
                   <h3 className="section-title mb-0">Your Groups</h3>
@@ -329,7 +329,7 @@ export default function GroupsPage() {
             </div>
 
             {/* Right: Selected Group Workspace */}
-            <div className="col-12 col-lg-9 col-xl-10">
+            <div className="col-12 col-lg-8">
               {!activeGroup ? (
                 <div
                   id="group-empty-panel"
@@ -408,211 +408,199 @@ export default function GroupsPage() {
                     </div>
                   </div>
 
-                  <div className="row g-3 mb-3">
-                    {/* Pending Balances (Who Owes Whom) */}
-                    <div className="col-12 col-md-5">
-                      <div className="section-card h-100">
-                        <h4 className="section-title">Pending Balances</h4>
-                        <div id="gd-pending-debts">
-                          {!activeGroup.pendingBalances?.length ? (
-                            <p className="small text-success fw-semibold mb-0">
-                              All balances are settled!
-                            </p>
-                          ) : (
-                            activeGroup.pendingBalances.map((d, idx) => (
-                              <div
-                                key={`${d.fromMemberId}-${d.toMemberId}-${idx}`}
-                                className="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom gap-2"
+                  {/* Pending Balances (Who Owes Whom) */}
+                  <div className="section-card mb-3">
+                    <h4 className="section-title">Pending Balances</h4>
+                    <div id="gd-pending-debts">
+                      {!activeGroup.pendingBalances?.length ? (
+                        <p className="small text-success fw-semibold mb-0">
+                          All balances are settled!
+                        </p>
+                      ) : (
+                        activeGroup.pendingBalances.map((d, idx) => (
+                          <div
+                            key={`${d.fromMemberId}-${d.toMemberId}-${idx}`}
+                            className="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom gap-2"
+                          >
+                            <span className="small">
+                              <strong>{d.fromMemberName}</strong> owes{' '}
+                              <strong>{d.toMemberName}</strong>{' '}
+                              <strong
+                                className="ms-1"
+                                style={{ color: 'var(--color-danger)' }}
                               >
-                                <span className="small">
-                                  <strong>{d.fromMemberName}</strong> owes{' '}
-                                  <strong>{d.toMemberName}</strong>{' '}
-                                  <strong
-                                    className="ms-1"
-                                    style={{ color: 'var(--color-danger)' }}
-                                  >
-                                    {formatMoney(d.amount, sym)}
-                                  </strong>
-                                </span>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-success"
-                                  onClick={() => handleSettleDebt(d)}
-                                >
-                                  Mark Settled
-                                </button>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Member Net Balances */}
-                    <div className="col-12 col-md-7">
-                      <div className="section-card h-100">
-                        <h4 className="section-title">Member Summary</h4>
-                        <div
-                          tabIndex={0}
-                          role="region"
-                          aria-labelledby="mb-caption"
-                          className="table-wrapper"
-                        >
-                          <table className="table spendee-table">
-                            <caption id="mb-caption" className="visually-hidden">
-                              Group member balances
-                            </caption>
-                            <thead>
-                              <tr>
-                                <th scope="col">Member</th>
-                                <th scope="col" className="text-end">
-                                  Paid
-                                </th>
-                                <th scope="col" className="text-end">
-                                  Share
-                                </th>
-                                <th scope="col" className="text-end">
-                                  Net Balance
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody id="gd-balances-tbody">
-                              {(activeGroup.memberBalances || []).map((b) => {
-                                const net = Number(b.netBalance || 0);
-                                const netClass =
-                                  net > 0
-                                    ? 'text-success'
-                                    : net < 0
-                                    ? 'text-danger'
-                                    : '';
-                                return (
-                                  <tr key={b.memberId}>
-                                    <td>
-                                      <strong>{b.memberName}</strong>
-                                    </td>
-                                    <td className="text-end">
-                                      {formatMoney(b.totalPaid, sym)}
-                                    </td>
-                                    <td className="text-end">
-                                      {formatMoney(b.totalShare, sym)}
-                                    </td>
-                                    <td className={`text-end fw-bold ${netClass}`}>
-                                      {net > 0 ? '+' : ''}
-                                      {formatMoney(b.netBalance, sym)}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
+                                {formatMoney(d.amount, sym)}
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-success"
+                              onClick={() => handleSettleDebt(d)}
+                            >
+                              Mark Settled
+                            </button>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
 
-                  <div className="row g-3">
-                    {/* Group Expenses */}
-                    <div className="col-12 col-md-7">
-                      <div className="section-card h-100">
-                        <h4 className="section-title">Shared Expenses</h4>
-                        <div
-                          id="gd-expenses-list"
-                          className="d-flex flex-column gap-2"
-                        >
-                          {!activeGroup.expenses?.length ? (
-                            <p className="small text-muted mb-0">
-                              No shared expenses recorded yet.
-                            </p>
-                          ) : (
-                            activeGroup.expenses.map((ex) => (
-                              <div key={ex.id} className="budget-card">
-                                <div className="d-flex justify-content-between align-items-start mb-1">
-                                  <div>
-                                    <strong style={{ color: 'var(--color-navy)' }}>
-                                      {ex.description}
-                                    </strong>
-                                    <div className="small text-muted">
-                                      {ex.expenseDate} &middot; Paid by{' '}
-                                      <strong>{ex.paidByMemberName}</strong> (
-                                      {ex.splitType})
-                                    </div>
-                                  </div>
-                                  <div className="d-flex align-items-center gap-2">
-                                    <span
-                                      className="fw-bold"
-                                      style={{ color: 'var(--color-primary)' }}
-                                    >
-                                      {formatMoney(ex.totalAmount, sym)}
+                  {/* Member Net Balances */}
+                  <div className="section-card mb-3">
+                    <h4 className="section-title">Member Summary</h4>
+                    <div
+                      tabIndex={0}
+                      role="region"
+                      aria-labelledby="mb-caption"
+                      className="table-wrapper"
+                    >
+                      <table className="table spendee-table">
+                        <caption id="mb-caption" className="visually-hidden">
+                          Group member balances
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Member</th>
+                            <th scope="col" className="text-end">
+                              Paid
+                            </th>
+                            <th scope="col" className="text-end">
+                              Share
+                            </th>
+                            <th scope="col" className="text-end">
+                              Net Balance
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody id="gd-balances-tbody">
+                          {(activeGroup.memberBalances || []).map((b) => {
+                            const net = Number(b.netBalance || 0);
+                            const netClass =
+                              net > 0
+                                ? 'text-success'
+                                : net < 0
+                                ? 'text-danger'
+                                : '';
+                            return (
+                              <tr key={b.memberId}>
+                                <td>
+                                  <strong>{b.memberName}</strong>
+                                </td>
+                                <td className="text-end">
+                                  {formatMoney(b.totalPaid, sym)}
+                                </td>
+                                <td className="text-end">
+                                  {formatMoney(b.totalShare, sym)}
+                                </td>
+                                <td className={`text-end fw-bold ${netClass}`}>
+                                  {net > 0 ? '+' : ''}
+                                  {formatMoney(b.netBalance, sym)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Group Expenses */}
+                  <div className="section-card mb-3">
+                    <h4 className="section-title">Shared Expenses</h4>
+                    <div
+                      id="gd-expenses-list"
+                      className="d-flex flex-column gap-2"
+                    >
+                      {!activeGroup.expenses?.length ? (
+                        <p className="small text-muted mb-0">
+                          No shared expenses recorded yet.
+                        </p>
+                      ) : (
+                        activeGroup.expenses.map((ex) => (
+                          <div key={ex.id} className="budget-card">
+                            <div className="d-flex justify-content-between align-items-start mb-1">
+                              <div>
+                                <strong style={{ color: 'var(--color-navy)' }}>
+                                  {ex.description}
+                                </strong>
+                                <div className="small text-muted">
+                                  {ex.expenseDate} &middot; Paid by{' '}
+                                  <strong>{ex.paidByMemberName}</strong> (
+                                  {ex.splitType})
+                                </div>
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <span
+                                  className="fw-bold"
+                                  style={{ color: 'var(--color-primary)' }}
+                                >
+                                  {formatMoney(ex.totalAmount, sym)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-danger"
+                                  onClick={() => handleDeleteExpense(ex.id)}
+                                >
+                                  &times;
+                                </button>
+                              </div>
+                            </div>
+                            <div className="border-top mt-2 pt-1">
+                              {(ex.splits || []).map((s) => (
+                                <div
+                                  key={s.id}
+                                  className="d-flex justify-content-between align-items-center small py-1"
+                                >
+                                  <span>
+                                    {s.memberName}:{' '}
+                                    {formatMoney(s.shareAmount, sym)}
+                                  </span>
+                                  {s.settled ? (
+                                    <span className="badge bg-success">
+                                      Settled
                                     </span>
+                                  ) : (
                                     <button
                                       type="button"
-                                      className="btn btn-sm btn-outline-danger"
-                                      onClick={() => handleDeleteExpense(ex.id)}
+                                      className="btn btn-sm btn-outline-success py-0 px-2"
+                                      onClick={() => handleSettleSplit(s.id)}
                                     >
-                                      &times;
+                                      Settle
                                     </button>
-                                  </div>
+                                  )}
                                 </div>
-                                <div className="border-top mt-2 pt-1">
-                                  {(ex.splits || []).map((s) => (
-                                    <div
-                                      key={s.id}
-                                      className="d-flex justify-content-between align-items-center small py-1"
-                                    >
-                                      <span>
-                                        {s.memberName}:{' '}
-                                        {formatMoney(s.shareAmount, sym)}
-                                      </span>
-                                      {s.settled ? (
-                                        <span className="badge bg-success">
-                                          Settled
-                                        </span>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          className="btn btn-sm btn-outline-success py-0 px-2"
-                                          onClick={() => handleSettleSplit(s.id)}
-                                        >
-                                          Settle
-                                        </button>
-                                      )}
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
+                  </div>
 
-                    {/* Settled History */}
-                    <div className="col-12 col-md-5">
-                      <div className="section-card h-100">
-                        <h4 className="section-title">Settled History</h4>
-                        <div id="gd-settlements-list">
-                          {!activeGroup.settlements?.length ? (
-                            <p className="small text-muted mb-0">
-                              No settlements recorded yet.
-                            </p>
-                          ) : (
-                            activeGroup.settlements.map((s) => (
-                              <div
-                                key={s.id}
-                                className="small py-1 border-bottom d-flex justify-content-between"
-                              >
-                                <span>
-                                  <strong>{s.fromMemberName}</strong> paid{' '}
-                                  <strong>{s.toMemberName}</strong>
-                                </span>
-                                <span className="fw-bold text-success">
-                                  {formatMoney(s.amount, sym)}
-                                </span>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
+                  {/* Settled History */}
+                  <div className="section-card">
+                    <h4 className="section-title">Settled History</h4>
+                    <div id="gd-settlements-list">
+                      {!activeGroup.settlements?.length ? (
+                        <p className="small text-muted mb-0">
+                          No settlements recorded yet.
+                        </p>
+                      ) : (
+                        activeGroup.settlements.map((s) => (
+                          <div
+                            key={s.id}
+                            className="small py-1 border-bottom d-flex justify-content-between"
+                          >
+                            <span>
+                              <strong>{s.fromMemberName}</strong> paid{' '}
+                              <strong>{s.toMemberName}</strong>
+                            </span>
+                            <span className="fw-bold text-success">
+                              {formatMoney(s.amount, sym)}
+                            </span>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
                 </div>

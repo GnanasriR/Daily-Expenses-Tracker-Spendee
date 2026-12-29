@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FlashAlert from '../components/FlashAlert';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { clearCsrfToken, fetchCsrfToken, postForm } from '../lib/api';
 
@@ -13,7 +14,7 @@ export default function SignupPage() {
   const { isAuthenticated, refreshAuth, flash, setFlash, clearFlash } = useAuth();
 
   useEffect(() => {
-    document.title = 'Sign Up — Spendee';
+    document.title = 'Sign Up — FinBuddy';
   }, []);
 
   useEffect(() => {
@@ -65,7 +66,10 @@ export default function SignupPage() {
         style={{ maxWidth: '336px' }}
       />
 
-      <p className="brand-title">Join Spendee</p>
+      <p className="brand-title d-inline-flex align-items-center justify-content-center gap-2">
+        <BrandLogo size={38} />
+        <span>Join FinBuddy</span>
+      </p>
       <div className="container fade-in hover-lift" role="main">
         <h2>Create account</h2>
         <form onSubmit={handleSubmit} aria-label="Sign up form" className="signup-form">
